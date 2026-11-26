@@ -1,0 +1,44 @@
+version: '3.8'
+
+services:
+  # PostgreSQL Database Service
+  postgres:
+    image: postgres:16-alpine
+    container_name: biglook_postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: biglook_admin
+      POSTGRES_PASSWORD: biglook_secure_password_2026
+      POSTGRES_DB: big_look_db
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U biglook_admin -d big_look_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Redis In-Memory Cache & Background Queue
+  redis:
+    image: redis:7-alpine
+    container_name: biglook_redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+
+  # Mailpit - Local Development Email Capture with Web UI
+  mailpit:
+    image: axllent/mailpit:latest
+    container_name: biglook_mailpit
+    restart: unless-stopped
+    ports:
+      - "1025:1025" # SMTP port
+      - "8025:8025" # Web UI port
+
+volumes:
+  postgres_data:
+  redis_data:

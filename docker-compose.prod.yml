@@ -1,0 +1,38 @@
+version: '3.8'
+
+services:
+  # FastAPI Enterprise Backend
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    container_name: biglook_backend
+    restart: always
+    environment:
+      - DATABASE_URL=sqlite:////app/data/big_look.db
+      - SECRET_KEY=big-look-enterprise-secure-production-secret-2026
+      - SUPER_ADMIN_EMAIL=abdullah10411abd@gmail.com
+      - SUPER_ADMIN_NAME=Chief Executive Administrator
+      - SUPER_ADMIN_PHONE=+94771234567
+      - DEV_EMAIL_CAPTURE=true
+    volumes:
+      - backend_data:/app/data
+      - backend_uploads:/app/uploads
+    ports:
+      - "8000:8000"
+
+  # Next.js Enterprise Frontend
+  frontend:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+    container_name: biglook_frontend
+    restart: always
+    ports:
+      - "3000:3000"
+    depends_on:
+      - backend
+
+volumes:
+  backend_data:
+  backend_uploads:

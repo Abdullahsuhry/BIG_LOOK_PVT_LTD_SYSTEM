@@ -1,0 +1,23 @@
+services:
+  - type: web
+    name: biglook-backend
+    runtime: python
+    buildCommand: pip install -r backend/requirements.txt
+    startCommand: uvicorn backend.app.main:app --host 0.0.0.0 --port $PORT
+    envVars:
+      - key: PYTHONPATH
+        value: .
+      - key: SECRET_KEY
+        generateValue: true
+      - key: SUPER_ADMIN_EMAIL
+        value: abdullah10411abd@gmail.com
+      - key: SUPER_ADMIN_NAME
+        value: Chief Executive Administrator
+      - key: SUPER_ADMIN_PHONE
+        value: "+94771234567"
+      - key: DEV_EMAIL_CAPTURE
+        value: "true"
+    disk:
+      name: biglook-storage
+      mountPath: /opt/render/project/src/uploads
+      sizeGB: 1
