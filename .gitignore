@@ -15,6 +15,7 @@ frontend/out/
 frontend/build/
 frontend/dist/
 frontend/*.tsbuildinfo
+frontend/.vercel/
 node_modules/
 .next/
 out/
@@ -22,6 +23,7 @@ build/
 dist/
 *.tsbuildinfo
 .npm
+.vercel/
 
 # Logs & Local Secrets
 .env
