@@ -31,7 +31,7 @@ if %errorlevel% equ 0 (
 echo [3/3] Launching Shop Monitor Display...
 echo.
 
-set TARGET_URL=http://localhost:3000/products
+set TARGET_URL=http://localhost:3000/admin/pos
 
 :: Try Google Chrome in App Mode (Dedicated POS Window)
 where chrome >nul 2>nul
