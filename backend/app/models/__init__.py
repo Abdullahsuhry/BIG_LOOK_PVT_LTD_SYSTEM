@@ -12,6 +12,11 @@ from backend.app.models.invoice import Invoice, Payment, Refund
 from backend.app.models.distribution import DistrictSetting, DeliveryProvider, Delivery, ProofOfDelivery
 from backend.app.models.ai import AIConversation, AIMessage, AIToolLog
 from backend.app.models.settings import CompanySetting, Notification
+from backend.app.models.expense import Expense
+from backend.app.models.returns import OrderReturn, ReturnItem
+from backend.app.models.purchases import PurchaseOrder, PurchaseOrderItem
+from backend.app.models.forecast import StockForecast, ReorderRecommendation
+from backend.app.models.daily_summary import DailyBusinessSummary
 
 __all__ = [
     "Base",
@@ -60,5 +65,13 @@ __all__ = [
     "AIToolLog",
     "CompanySetting",
     "Notification",
+    "Expense",
+    "OrderReturn",
+    "ReturnItem",
+    "PurchaseOrder",
+    "PurchaseOrderItem",
+    "StockForecast",
+    "ReorderRecommendation",
+    "DailyBusinessSummary",
 ]
 

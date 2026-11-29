@@ -1,0 +1,425 @@
+import datetime
+from decimal import Decimal
+import pytest
+from fastapi import HTTPException
+from sqlalchemy import func
+
+from backend.app.api.analytics import (
+    get_analytics_overview,
+    get_category_performance,
+    get_products_ranking,
+    get_sales_trends
+)
+from backend.app.api.daily_summary import export_summary_csv, get_latest_daily_summary, get_summary_range
+from backend.app.api.products import assign_product_barcode, get_barcode_labels, get_product_by_barcode
+from backend.app.api.stock_prediction import (
+    approve_reorder_recommendation,
+    convert_recommendation_to_po,
+    get_stock_forecasts,
+    recalculate_forecasts,
+    reject_reorder_recommendation
+)
+from backend.app.core.security import get_password_hash
+from backend.app.models.customer import Address, Customer
+from backend.app.models.daily_summary import DailyBusinessSummary
+from backend.app.models.expense import Expense
+from backend.app.models.forecast import ReorderRecommendation, StockForecast
+from backend.app.models.order import Order, OrderItem
+from backend.app.models.product import Product, ProductCategory
+from backend.app.models.purchases import PurchaseOrder, PurchaseOrderItem
+from backend.app.models.returns import OrderReturn, ReturnItem
+from backend.app.models.user import Role, User
+from backend.app.models.warehouse import InventoryItem, Warehouse
+from backend.app.services.daily_summary_service import DailySummaryService
+from backend.app.services.prediction_service import StockPredictionService
+
+
+@pytest.fixture
+def admin_user(db):
+    """Provides an admin user object for testing."""
+    admin = db.query(User).filter(User.email == "admin@biglook.lk").first()
+    if not admin:
+        admin = User(
+            email="admin@biglook.lk",
+            full_name="Chief Executive Administrator",
+            hashed_password=get_password_hash("AdminPass123!"),
+            is_active=True,
+            is_superuser=True
+        )
+        db.add(admin)
+        db.commit()
+    return admin
+
+
+@pytest.fixture
+def sample_setup(db):
+    """Sets up standard category, warehouse, products, and customer for tests."""
+    wh = db.query(Warehouse).first()
+    if not wh:
+        wh = Warehouse(name="Central Warehouse", code="WH-TEST-01", location="Colombo", is_active=1)
+        db.add(wh)
+        db.commit()
+
+    cat = db.query(ProductCategory).filter(ProductCategory.slug == "stationery").first()
+    if not cat:
+        cat = ProductCategory(name="Stationery", slug="stationery", description="Stationery goods")
+        db.add(cat)
+        db.commit()
+
+    # Product 1: Stationery item with stock
+    prod1 = db.query(Product).filter(Product.sku == "STAT-CR-001").first()
+    if not prod1:
+        prod1 = Product(
+            name="CR Exercise Book 120 Pages",
+            sku="STAT-CR-001",
+            barcode="4791234567001",
+            category_id=cat.id,
+            cost_price=Decimal("150.00"),
+            retail_price=Decimal("250.00"),
+            wholesale_price=Decimal("200.00"),
+            min_stock_alert=20,
+            is_active=True
+        )
+        db.add(prod1)
+        db.commit()
+        inv1 = InventoryItem(warehouse_id=wh.id, product_id=prod1.id, quantity_on_hand=50, quantity_available=50)
+        db.add(inv1)
+        db.commit()
+
+    # Product 2: Zero stock product
+    prod2 = db.query(Product).filter(Product.sku == "STAT-PEN-002").first()
+    if not prod2:
+        prod2 = Product(
+            name="Blue Ballpoint Pen 0.7mm",
+            sku="STAT-PEN-002",
+            barcode="4791234567002",
+            category_id=cat.id,
+            cost_price=Decimal("30.00"),
+            retail_price=Decimal("60.00"),
+            wholesale_price=Decimal("45.00"),
+            min_stock_alert=50,
+            is_active=True
+        )
+        db.add(prod2)
+        db.commit()
+        inv2 = InventoryItem(warehouse_id=wh.id, product_id=prod2.id, quantity_on_hand=0, quantity_available=0)
+        db.add(inv2)
+        db.commit()
+
+    # Customer
+    cust = db.query(Customer).first()
+    if not cust:
+        user = User(email="customer.test@biglook.lk", full_name="Retail Buyer", hashed_password="pw", is_active=True)
+        db.add(user)
+        db.commit()
+        cust = Customer(user_id=user.id, customer_type="RETAIL", credit_limit=50000.0, outstanding_balance=0.0)
+        db.add(cust)
+        db.commit()
+        addr = Address(
+            customer_id=cust.id,
+            label="Home",
+            recipient_name="Retail Buyer",
+            phone="+94771234567",
+            street_address="123 Galle Rd",
+            city="Colombo",
+            district="Colombo",
+            postal_code="00300"
+        )
+        db.add(addr)
+        db.commit()
+
+    return {"warehouse": wh, "category": cat, "product1": prod1, "product2": prod2, "customer": cust}
+
+
+# =====================================================================
+# PART 8.A — SMART STOCK PREDICTION TESTS
+# =====================================================================
+
+def test_stock_prediction_with_sufficient_history(db, sample_setup):
+    """Tests prediction velocity and days remaining when sufficient sales history exists."""
+    p1 = sample_setup["product1"]
+    wh = sample_setup["warehouse"]
+    cust = sample_setup["customer"]
+    today = datetime.date.today()
+
+    # Seed 5 distinct sales over last 10 days (5 units each = 25 total)
+    for day_offset in [1, 2, 4, 6, 8]:
+        order_date = datetime.datetime.combine(today - datetime.timedelta(days=day_offset), datetime.time(12, 0))
+        order = Order(
+            order_number=f"TEST-ORD-HIST-{day_offset}",
+            customer_id=cust.id,
+            order_type="RETAIL",
+            order_status="DELIVERED",
+            payment_status="PAID",
+            payment_method="CASH",
+            subtotal=Decimal("1250.00"),
+            total_amount=Decimal("1250.00"),
+            shipping_address_id=cust.addresses[0].id,
+            warehouse_id=wh.id,
+            created_at=order_date
+        )
+        db.add(order)
+        db.flush()
+        item = OrderItem(
+            order_id=order.id,
+            product_id=p1.id,
+            product_name=p1.name,
+            sku=p1.sku,
+            unit_price=Decimal("250.00"),
+            unit_cost=Decimal("150.00"),
+            quantity=5,
+            total_price=Decimal("1250.00")
+        )
+        db.add(item)
+    db.commit()
+
+    # Run prediction calculation
+    forecast = StockPredictionService.calculate_forecast_for_product(db, p1, now=today)
+    db.commit()
+
+    assert forecast.product_id == p1.id
+    assert forecast.sales_30d >= 25
+    assert forecast.avg_daily_sales > Decimal("0.0")
+    assert forecast.estimated_days_remaining is not None
+    assert forecast.estimated_days_remaining > 0
+    assert forecast.predicted_stockout_date is not None
+    assert "Calculated from" in forecast.calculation_notes
+
+
+def test_stock_prediction_with_insufficient_history(db, sample_setup):
+    """Tests that a product with fewer than 3 sales records displays 'Insufficient sales history'."""
+    p2 = sample_setup["product2"]
+    today = datetime.date.today()
+
+    forecast = StockPredictionService.calculate_forecast_for_product(db, p2, now=today)
+    db.commit()
+
+    assert forecast.sales_30d == 0
+    assert forecast.risk_level == "CRITICAL"  # Zero stock
+    assert "Insufficient sales history" in forecast.calculation_notes
+
+
+def test_stock_prediction_incoming_purchase_order(db, sample_setup):
+    """Tests that incoming stock from purchase orders is factored into recommendations."""
+    p1 = sample_setup["product1"]
+    wh = sample_setup["warehouse"]
+
+    # Create supplier purchase order with 100 units ordered, 0 received
+    po = PurchaseOrder(
+        po_number="PO-TEST-REORDER-01",
+        supplier_id=1,
+        warehouse_id=wh.id,
+        order_date=datetime.date.today(),
+        status="ORDERED",
+        subtotal=Decimal("15000.00"),
+        total_amount=Decimal("15000.00"),
+        amount_paid=Decimal("0.0"),
+        balance_due=Decimal("15000.00")
+    )
+    db.add(po)
+    db.flush()
+    po_item = PurchaseOrderItem(
+        purchase_order_id=po.id,
+        product_id=p1.id,
+        quantity_ordered=100,
+        quantity_received=0,
+        unit_cost=Decimal("150.00"),
+        total_cost=Decimal("15000.00")
+    )
+    db.add(po_item)
+    db.commit()
+
+    forecast = StockPredictionService.calculate_forecast_for_product(db, p1)
+    db.commit()
+
+    assert forecast.incoming_po_stock == 100
+
+
+def test_reorder_recommendation_approval_workflow(db, admin_user, sample_setup):
+    """Tests owner review, approval, and conversion of recommendation to Purchase Order."""
+    p1 = sample_setup["product1"]
+
+    # Create recommendation
+    rec = ReorderRecommendation(
+        product_id=p1.id,
+        recommended_qty=80,
+        approved_qty=None,
+        estimated_cost=Decimal("12000.00"),
+        status="PENDING"
+    )
+    db.add(rec)
+    db.commit()
+
+    # 1. Owner approves recommendation
+    from backend.app.api.stock_prediction import ReorderApproveRequest
+    approve_res = approve_reorder_recommendation(
+        id=rec.id,
+        payload=ReorderApproveRequest(approved_qty=100),
+        db=db,
+        user=admin_user
+    )
+    assert approve_res["status"] == "SUCCESS"
+    assert approve_res["approved_qty"] == 100
+
+    # 2. Owner converts approved recommendation to draft PO
+    convert_res = convert_recommendation_to_po(id=rec.id, db=db, user=admin_user)
+    assert convert_res["status"] == "SUCCESS"
+    assert "PO-" in convert_res["po_number"]
+
+
+# =====================================================================
+# PART 8.B — PRODUCT SALES & PROFIT ANALYTICS TESTS
+# =====================================================================
+
+def test_analytics_gross_profit_and_cogs(db):
+    """Verifies that gross profit equals Revenue minus COGS using historical unit cost."""
+    overview = get_analytics_overview(period="30d", db=db)
+    metrics = overview["metrics"]
+
+    gross_profit = metrics["gross_profit"]
+    net_revenue = metrics["net_revenue"]
+    cogs = metrics["cost_of_goods_sold"]
+
+    # Gross Profit must strictly equal net_revenue - cogs
+    assert round(gross_profit, 2) == round(net_revenue - cogs, 2)
+    assert "gross_margin_percent" in metrics
+
+
+def test_analytics_product_rankings(db):
+    """Tests ranking of best-selling, most profitable, and lowest-selling products."""
+    rankings = get_products_ranking(period="30d", db=db)
+    assert "top_selling" in rankings
+    assert "most_profitable" in rankings
+    assert "lowest_selling" in rankings
+
+
+def test_analytics_category_performance_and_trends(db):
+    """Tests sales and profit breakdown across product categories and daily trend series."""
+    cats = get_category_performance(period="30d", db=db)
+    assert isinstance(cats, list)
+
+    trends = get_sales_trends(period="7d", db=db)
+    assert len(trends) == 8  # 7 days + today inclusive
+    assert "revenue" in trends[0]
+    assert "gross_profit" in trends[0]
+
+
+# =====================================================================
+# PART 8.C — BARCODE SCANNING TESTS
+# =====================================================================
+
+def test_barcode_lookup_valid(db, sample_setup):
+    """Tests looking up product by valid barcode."""
+    barcode = sample_setup["product1"].barcode
+    prod = get_product_by_barcode(barcode=barcode, db=db)
+    assert prod.barcode == barcode
+    assert prod.available_stock >= 0
+
+
+def test_barcode_lookup_unknown(db):
+    """Tests that scanning an unknown barcode throws 404 HTTPException."""
+    with pytest.raises(HTTPException) as exc:
+        get_product_by_barcode(barcode="9999999999999", db=db)
+    assert exc.value.status_code == 404
+    assert "not found" in exc.value.detail.lower()
+
+
+def test_assign_product_barcode(db, sample_setup):
+    """Tests custom barcode assignment to product."""
+    prod_id = sample_setup["product1"].id
+    new_code = "4798888777700"
+    res = assign_product_barcode(id=prod_id, barcode=new_code, db=db)
+    assert res["status"] == "SUCCESS"
+    assert res["barcode"] == new_code
+
+
+def test_barcode_labels_generation(db):
+    """Tests printable barcode labels generation."""
+    labels = get_barcode_labels(limit=10, db=db)
+    assert isinstance(labels, list)
+    assert len(labels) > 0
+    assert "retail_price" in labels[0]
+    assert "barcode" in labels[0]
+
+
+# =====================================================================
+# PART 8.D — DAILY BUSINESS SUMMARY TESTS
+# =====================================================================
+
+def test_daily_summary_reconciliation(db, sample_setup):
+    """Tests reconciliation of sales, cash, card, credit, expenses, and net profit from database."""
+    today = datetime.date.today()
+    cust = sample_setup["customer"]
+    wh = sample_setup["warehouse"]
+    p1 = sample_setup["product1"]
+
+    # 1. Add Cash order
+    ord_cash = Order(
+        order_number="TEST-SUM-CASH-01",
+        customer_id=cust.id,
+        order_type="RETAIL",
+        order_status="DELIVERED",
+        payment_status="PAID",
+        payment_method="CASH",
+        subtotal=Decimal("1000.00"),
+        total_amount=Decimal("1000.00"),
+        shipping_address_id=cust.addresses[0].id,
+        warehouse_id=wh.id,
+        created_at=datetime.datetime.now()
+    )
+    db.add(ord_cash)
+    db.flush()
+    item_cash = OrderItem(
+        order_id=ord_cash.id,
+        product_id=p1.id,
+        product_name=p1.name,
+        sku=p1.sku,
+        unit_price=Decimal("250.00"),
+        unit_cost=Decimal("150.00"),
+        quantity=4,
+        total_price=Decimal("1000.00")
+    )
+    db.add(item_cash)
+
+    # 2. Add an Operating Expense
+    exp = Expense(
+        expense_number="EXP-TEST-SUM-01",
+        category="UTILITIES",
+        description="Electricity bill test",
+        amount=Decimal("200.00"),
+        expense_date=today,
+        payment_method="CASH"
+    )
+    db.add(exp)
+    db.commit()
+
+    # Reconcile summary
+    summary = DailySummaryService.generate_summary_for_date(db, today)
+
+    assert summary.summary_date == today
+    assert summary.total_sales >= Decimal("1000.00")
+    assert summary.operating_expenses >= Decimal("200.00")
+    assert summary.gross_profit > Decimal("0.0")
+    # Net profit = Gross profit - operating expenses
+    assert summary.net_profit == summary.gross_profit - summary.operating_expenses
+
+
+def test_daily_summary_export_csv(db):
+    """Tests generating the structured CSV spreadsheet of the daily summary."""
+    today_str = datetime.date.today().isoformat()
+    response = export_summary_csv(date=today_str, db=db)
+    csv_text = response.body.decode("utf-8")
+    assert "BIG LOOK (PVT) LTD" in csv_text
+    assert "Total Gross Sales" in csv_text
+    assert "Cost of Goods Sold (COGS)" in csv_text
+    assert "Net Operating Profit" in csv_text
+
+
+def test_daily_summary_weekly_range(db):
+    """Tests weekly/monthly aggregation rollup."""
+    today = datetime.date.today()
+    s_date = (today - datetime.timedelta(days=7)).isoformat()
+    e_date = today.isoformat()
+    range_res = get_summary_range(start_date=s_date, end_date=e_date, db=db)
+    assert "aggregated" in range_res
+    assert "daily_breakdown" in range_res

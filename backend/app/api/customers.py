@@ -1,3 +1,4 @@
+from decimal import Decimal
 from typing import List, Optional
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
@@ -155,4 +156,61 @@ def add_customer_address(
     db.commit()
     db.refresh(addr)
     return addr
+
+
+@router.get("/{id}", response_model=CustomerOut)
+def get_customer_by_id(id: int, db: Session = Depends(get_db)):
+    """Retrieves customer details."""
+    customer = db.query(Customer).filter(Customer.id == id).first()
+    if not customer:
+        raise HTTPException(status_code=404, detail="Customer not found")
+    return customer
+
+
+@router.post("/{id}/record-payment")
+def record_customer_payment(
+    id: int,
+    amount: float,
+    payment_method: str = "CASH",
+    reference_note: Optional[str] = None,
+    db: Session = Depends(get_db),
+    user=Depends(require_permission("customers:read"))
+):
+    """
+    Records a payment made by a customer towards their outstanding credit balance.
+    Reduces customer.outstanding_balance.
+    """
+    customer = db.query(Customer).filter(Customer.id == id).first()
+    if not customer:
+        raise HTTPException(status_code=404, detail="Customer not found")
+
+    pay_dec = Decimal(str(amount))
+    if pay_dec <= Decimal("0.0"):
+        raise HTTPException(status_code=400, detail="Payment amount must be greater than zero.")
+
+    customer.outstanding_balance = max(Decimal("0.0"), customer.outstanding_balance - pay_dec)
+    db.commit()
+    db.refresh(customer)
+    return {
+        "status": "SUCCESS",
+        "message": f"Payment of Rs. {amount:,.2f} recorded for {customer.user.full_name}.",
+        "new_outstanding_balance": float(customer.outstanding_balance)
+    }
+
+
+@router.post("/{id}/credit-limit")
+def update_credit_limit(
+    id: int,
+    credit_limit: float,
+    db: Session = Depends(get_db),
+    user=Depends(require_permission("customers:read"))
+):
+    """Updates credit limit for a customer or dealer."""
+    customer = db.query(Customer).filter(Customer.id == id).first()
+    if not customer:
+        raise HTTPException(status_code=404, detail="Customer not found")
+
+    customer.credit_limit = Decimal(str(credit_limit))
+    db.commit()
+    return {"status": "SUCCESS", "credit_limit": float(customer.credit_limit)}
 

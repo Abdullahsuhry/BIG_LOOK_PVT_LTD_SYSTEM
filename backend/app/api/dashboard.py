@@ -6,6 +6,8 @@ from sqlalchemy.orm import Session
 
 from backend.app.api.deps import get_db, require_permission
 from backend.app.models.customer import Customer
+from backend.app.models.expense import Expense
+from backend.app.models.forecast import StockForecast
 from backend.app.models.invoice import Invoice
 from backend.app.models.order import Order, OrderItem
 from backend.app.models.product import Product, ProductCategory
@@ -175,16 +177,57 @@ def get_dashboard_metrics(
                 unit="units"
             ))
 
+    # Today COGS and Profit
+    today_order_items = (
+        db.query(OrderItem)
+        .join(Order, Order.id == OrderItem.order_id)
+        .filter(func.date(Order.created_at) == today, Order.order_status != "CANCELLED")
+        .all()
+    )
+    today_cogs = sum(
+        Decimal(str(item.quantity)) * Decimal(str(item.unit_cost if item.unit_cost is not None else item.product.cost_price or 0))
+        for item in today_order_items
+    )
+    today_gross_profit = max(Decimal("0.0"), today_sales - today_cogs)
+
+    today_expenses = (
+        db.query(func.coalesce(func.sum(Expense.amount), 0))
+        .filter(Expense.expense_date == today)
+        .scalar()
+    ) or Decimal("0.0")
+    today_net_profit = today_gross_profit - Decimal(str(today_expenses))
+
+    # Total finished stock value & out of stock products count
+    all_active_prods = db.query(Product).filter(Product.is_active == True).all()
+    total_stock_value = Decimal("0.0")
+    out_of_stock_count = 0
+    for p in all_active_prods:
+        stock = sum(inv.quantity_available for inv in p.inventory_records)
+        if stock == 0:
+            out_of_stock_count += 1
+        total_stock_value += Decimal(str(stock)) * Decimal(str(p.cost_price or 0))
+
+    critical_risk_predictions_count = (
+        db.query(func.count(StockForecast.id))
+        .filter(StockForecast.risk_level == "CRITICAL")
+        .scalar()
+    ) or 0
+
     return DashboardMetricsOut(
         total_revenue=total_revenue,
         today_sales=today_sales,
         monthly_sales=monthly_sales,
+        today_gross_profit=today_gross_profit,
+        today_net_profit=today_net_profit,
         total_orders=total_orders,
         pending_orders=pending_orders,
         completed_orders=completed_orders,
         total_customers=total_customers,
         active_dealers=active_dealers,
         available_finished_stock=available_finished_stock,
+        out_of_stock_count=out_of_stock_count,
+        total_stock_value=total_stock_value,
+        critical_risk_predictions_count=critical_risk_predictions_count,
         raw_material_stock_count=raw_material_stock_count,
         outstanding_payments=outstanding_payments,
         sales_trend_30_days=sales_trend_30_days,

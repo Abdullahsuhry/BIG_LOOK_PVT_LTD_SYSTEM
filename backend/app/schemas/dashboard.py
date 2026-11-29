@@ -37,12 +37,17 @@ class DashboardMetricsOut(BaseModel):
     total_revenue: Decimal
     today_sales: Decimal
     monthly_sales: Decimal
+    today_gross_profit: Optional[Decimal] = Decimal("0.0")
+    today_net_profit: Optional[Decimal] = Decimal("0.0")
     total_orders: int
     pending_orders: int
     completed_orders: int
     total_customers: int
     active_dealers: int
     available_finished_stock: int
+    out_of_stock_count: Optional[int] = 0
+    total_stock_value: Optional[Decimal] = Decimal("0.0")
+    critical_risk_predictions_count: Optional[int] = 0
     raw_material_stock_count: int
     outstanding_payments: Decimal
     sales_trend_30_days: List[SalesChartPoint] = []

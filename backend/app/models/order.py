@@ -103,6 +103,7 @@ class OrderItem(Base, TimestampMixin):
     product_name = Column(String(255), nullable=False)
     sku = Column(String(100), nullable=False)
     unit_price = Column(Numeric(14, 2), nullable=False)
+    unit_cost = Column(Numeric(14, 2), default=0.0, nullable=True)
     quantity = Column(Integer, nullable=False)
     total_price = Column(Numeric(14, 2), nullable=False)
 

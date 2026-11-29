@@ -7,15 +7,22 @@ from fastapi.staticfiles import StaticFiles
 
 from backend.app.api import (
     ai_assistant,
+    analytics,
     auth,
     customers,
+    daily_summary,
     dashboard,
     distribution,
+    expenses,
     invoices,
     orders,
     production,
     products,
+    purchases,
     raw_materials,
+    returns,
+    settings as settings_api,
+    stock_prediction,
     suppliers,
     users,
     warehouses,
@@ -91,6 +98,13 @@ app.include_router(orders.router, prefix=f"{settings.API_V1_STR}/orders", tags=[
 app.include_router(invoices.router, prefix=f"{settings.API_V1_STR}/invoices", tags=["Invoicing & Payments"])
 app.include_router(distribution.router, prefix=f"{settings.API_V1_STR}/distribution", tags=["Island-wide Distribution"])
 app.include_router(dashboard.router, prefix=f"{settings.API_V1_STR}/dashboard", tags=["Executive Dashboard"])
+app.include_router(stock_prediction.router, prefix=f"{settings.API_V1_STR}/stock-prediction", tags=["Smart Stock Prediction"])
+app.include_router(analytics.router, prefix=f"{settings.API_V1_STR}/analytics", tags=["Product Sales Analytics"])
+app.include_router(daily_summary.router, prefix=f"{settings.API_V1_STR}/daily-summary", tags=["Daily Business Summary"])
+app.include_router(expenses.router, prefix=f"{settings.API_V1_STR}/expenses", tags=["Operating Expenses"])
+app.include_router(returns.router, prefix=f"{settings.API_V1_STR}/returns", tags=["Order Returns & Restocking"])
+app.include_router(purchases.router, prefix=f"{settings.API_V1_STR}/purchases", tags=["Supplier Purchase Orders"])
+app.include_router(settings_api.router, prefix=f"{settings.API_V1_STR}/settings", tags=["Application Settings & Backup"])
 app.include_router(ai_assistant.router, prefix=f"{settings.API_V1_STR}/ai", tags=["BIG LOOK AI Assistant"])
 
 # Mount Static File Uploads Directory

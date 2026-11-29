@@ -112,7 +112,7 @@ def list_products(
 
     if search:
         s = f"%{search}%"
-        query = query.filter(or_(Product.name.ilike(s), Product.sku.ilike(s)))
+        query = query.filter(or_(Product.name.ilike(s), Product.sku.ilike(s), Product.barcode.ilike(s)))
 
     products = query.offset(skip).limit(limit).all()
 
@@ -121,6 +121,84 @@ def list_products(
         p.available_stock = sum(inv.quantity_available for inv in p.inventory_records)
 
     return products
+
+
+@router.get("/by-barcode/{barcode}", response_model=ProductOut)
+def get_product_by_barcode(barcode: str, db: Session = Depends(get_db)):
+    """
+    Direct lookup for USB HID barcode scanners.
+    Matches barcode or SKU and calculates available inventory stock.
+    """
+    clean_barcode = barcode.strip()
+    product = (
+        db.query(Product)
+        .filter(or_(Product.barcode == clean_barcode, Product.sku == clean_barcode))
+        .filter(Product.is_active == True)
+        .first()
+    )
+    if not product:
+        raise HTTPException(
+            status_code=404,
+            detail=f"Product with barcode '{clean_barcode}' not found in active catalog."
+        )
+
+    product.available_stock = sum(inv.quantity_available for inv in product.inventory_records)
+    return product
+
+
+@router.get("/labels/printable")
+def get_barcode_labels(
+    category_id: Optional[int] = None,
+    limit: int = 100,
+    db: Session = Depends(get_db)
+):
+    """
+    Returns product catalog data formatted for printable barcode sticker sheets (EAN-13, SKU, Name, Price).
+    """
+    query = db.query(Product).filter(Product.is_active == True)
+    if category_id:
+        query = query.filter(Product.category_id == category_id)
+
+    products = query.limit(limit).all()
+    results = []
+    for p in products:
+        stock = sum(inv.quantity_available for inv in p.inventory_records)
+        results.append({
+            "id": p.id,
+            "name": p.name,
+            "sku": p.sku,
+            "barcode": p.barcode or generate_gs1_barcode(),
+            "retail_price": float(p.retail_price),
+            "available_stock": stock,
+            "category_name": p.category.name if p.category else "General"
+        })
+    return results
+
+
+@router.post("/{id}/assign-barcode")
+def assign_product_barcode(
+    id: int,
+    barcode: Optional[str] = None,
+    db: Session = Depends(get_db),
+    user=Depends(require_permission("products:manage"))
+):
+    """
+    Assigns or generates a new EAN-13 barcode for a product.
+    """
+    product = db.query(Product).filter(Product.id == id).first()
+    if not product:
+        raise HTTPException(status_code=404, detail="Product not found")
+
+    new_barcode = barcode.strip() if barcode and barcode.strip() else generate_gs1_barcode()
+
+    # Check uniqueness
+    existing = db.query(Product).filter(Product.barcode == new_barcode, Product.id != id).first()
+    if existing:
+        raise HTTPException(status_code=400, detail=f"Barcode '{new_barcode}' is already assigned to {existing.name}.")
+
+    product.barcode = new_barcode
+    db.commit()
+    return {"status": "SUCCESS", "product_id": product.id, "barcode": product.barcode}
 
 
 @router.get("/{id}", response_model=ProductOut)
