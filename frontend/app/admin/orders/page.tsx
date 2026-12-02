@@ -26,9 +26,12 @@ import {
   Coins,
   Printer,
   TrendingDown,
-  ArrowDown
+  ArrowDown,
+  Download,
+  MessageCircle
 } from "lucide-react";
-import { apiRequest } from "@/lib/api";
+import { apiRequest, downloadAuthenticatedFile } from "@/lib/api";
+import OrderBillModal from "@/components/OrderBillModal";
 
 const STATUSES = [
   "PENDING", "CONFIRMED", "PROCESSING", "PACKED",
@@ -92,6 +95,7 @@ export default function AdminOrdersPage() {
 
   // Search Filter
   const [searchTerm, setSearchTerm] = useState("");
+  const [billModalOrderId, setBillModalOrderId] = useState<number | null>(null);
 
   // Feedback Notification Banner
   const [feedback, setFeedback] = useState<{ message: string; type: "success" | "error" } | null>(null);
@@ -431,8 +435,18 @@ export default function AdminOrdersPage() {
           </p>
         </div>
 
-        {/* Global Tab Switcher */}
-        <div className="flex p-1 bg-slate-100 rounded-xl border border-slate-200">
+        {/* Global Tab Switcher & Export */}
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => downloadAuthenticatedFile("/orders/export", "biglook_orders_report.csv")}
+            className="flex items-center gap-1.5 px-3 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition shadow-sm"
+          >
+            <Download className="w-3.5 h-3.5" />
+            <span>Export Orders CSV</span>
+          </button>
+
+          <div className="flex p-1 bg-slate-100 rounded-xl border border-slate-200">
           <button
             onClick={() => { setActiveTab("orders"); setSearchTerm(""); }}
             className={`flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-bold transition-all ${
@@ -464,8 +478,9 @@ export default function AdminOrdersPage() {
             }`}
           >
             <Users className="w-4 h-4" />
-            <span>Customer Credit & Balances</span>
+            <span>Customer Credit &amp; Balances</span>
           </button>
+          </div>
         </div>
       </div>
 
@@ -704,6 +719,17 @@ export default function AdminOrdersPage() {
                                 Status
                               </button>
                             </div>
+
+                            {/* Online & Offline Bill Generation (Print / Email / WhatsApp) */}
+                            <button
+                              type="button"
+                              onClick={() => setBillModalOrderId(o.id)}
+                              className="w-full px-2.5 py-1.5 bg-gold-500 hover:bg-gold-600 text-navy-950 font-extrabold rounded-lg text-[11px] flex items-center justify-center gap-1 transition-colors shadow-xs"
+                              title="Generate digital & offline printable bill (A4, 80mm, Email & WhatsApp)"
+                            >
+                              <Printer className="w-3.5 h-3.5" />
+                              <span>Bill / Email / WhatsApp</span>
+                            </button>
                           </div>
                         </td>
                       </tr>
@@ -818,6 +844,16 @@ export default function AdminOrdersPage() {
                               >
                                 <Eye className="w-3.5 h-3.5 text-slate-600" />
                                 <span>History ({inv.payments?.length || 0})</span>
+                              </button>
+
+                              <button
+                                type="button"
+                                onClick={() => setBillModalOrderId(inv.order_id)}
+                                className="px-2.5 py-1 bg-gold-500 hover:bg-gold-600 text-navy-950 font-bold rounded-lg text-[11px] flex items-center gap-1 transition-colors"
+                                title="Open digital & printable customer bill"
+                              >
+                                <Printer className="w-3.5 h-3.5" />
+                                <span>Bill</span>
                               </button>
 
                               {!isPaid && (
@@ -1939,6 +1975,14 @@ export default function AdminOrdersPage() {
             </div>
           </div>
         </div>
+      )}
+
+      {/* CUSTOMER BILL MODAL (OFFLINE PRINT + ONLINE EMAIL & WHATSAPP) */}
+      {billModalOrderId !== null && (
+        <OrderBillModal
+          orderId={billModalOrderId}
+          onClose={() => setBillModalOrderId(null)}
+        />
       )}
 
     </div>
