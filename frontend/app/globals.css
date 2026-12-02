@@ -16,3 +16,49 @@
 .navy-gradient {
   background: linear-gradient(135deg, #0b1a30 0%, #102a43 100%);
 }
+
+/* Custom Sleek Scrollbar for POS Grids & Sidebar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.45);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(100, 116, 139, 0.75);
+}
+
+/* Thermal 80mm Receipt & Label Printing Support */
+@media print {
+  body {
+    background: #ffffff !important;
+    color: #000000 !important;
+  }
+
+  .no-print,
+  aside,
+  nav,
+  footer {
+    display: none !important;
+  }
+
+  .print-only-receipt {
+    position: fixed !important;
+    inset: 0 !important;
+    width: 80mm !important;
+    max-width: 100% !important;
+    margin: 0 auto !important;
+    padding: 4mm !important;
+    background: #ffffff !important;
+    box-shadow: none !important;
+    border: none !important;
+  }
+}
