@@ -99,3 +99,7 @@ class TokenResponse(BaseModel):
     token_type: str = "bearer"
     user: UserOut
 
+
+class RefreshTokenRequest(BaseModel):
+    refresh_token: str
+

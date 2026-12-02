@@ -30,7 +30,7 @@ import {
   Users,
   X,
 } from "lucide-react";
-import { apiRequest, getCurrentUser, logout } from "@/lib/api";
+import { apiRequest, getAuthToken, getCurrentUser, logout, setCurrentUser } from "@/lib/api";
 import BrandLogo from "@/components/BrandLogo";
 
 const NAV_ITEMS = [
@@ -65,14 +65,24 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
   useEffect(() => {
     const curr = getCurrentUser();
-    if (!curr) {
-      router.push("/login");
-    } else {
-      setUser(curr);
-      apiRequest("/notifications?limit=15")
-        .then((res) => setUnreadAlerts(res?.unread_count || 0))
-        .catch(() => {});
+    const tok = getAuthToken();
+    if (!curr || !tok) {
+      router.push(`/login?next=${encodeURIComponent(pathname || "/admin")}&expired=1`);
+      return;
     }
+    setUser(curr);
+
+    // Validate token with /auth/me (silently refreshes if expired, redirects cleanly if dead)
+    apiRequest("/auth/me")
+      .then((verifiedUser) => {
+        if (verifiedUser) {
+          setUser(verifiedUser);
+          setCurrentUser(verifiedUser);
+        }
+        return apiRequest("/notifications?limit=15");
+      })
+      .then((res) => setUnreadAlerts(res?.unread_count || 0))
+      .catch(() => {});
   }, [pathname]);
 
   const isChiefAdmin = user?.is_superuser || user?.roles?.some((r: any) => r.name === "Super Admin");

@@ -16,7 +16,7 @@ import {
   Sparkles
 } from "lucide-react";
 import BrandLogo from "@/components/BrandLogo";
-import { apiRequest, setAuthToken, setCurrentUser } from "@/lib/api";
+import { apiRequest, setAuthToken, setCurrentUser, setRefreshToken } from "@/lib/api";
 
 function LoginForm() {
   const router = useRouter();
@@ -43,21 +43,27 @@ function LoginForm() {
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
 
-  // Auto-detect registered query param from registration redirection
+  // Auto-detect query params from registration or expired session redirection
   useEffect(() => {
     const registered = searchParams.get("registered");
     const registeredEmail = searchParams.get("email");
+    const expired = searchParams.get("expired");
     if (registeredEmail) {
       setEmail(registeredEmail);
     }
     if (registered && registeredEmail) {
       setSuccess(`Account registered successfully for ${registeredEmail}! Please enter your password to receive your 6-digit OTP.`);
+    } else if (expired) {
+      setError("Your session expired or was invalid. Please sign in again to continue.");
     }
   }, [searchParams]);
 
   // Handle post-authentication redirection based on role
   const handlePostAuthSuccess = (res: any) => {
     setAuthToken(res.access_token);
+    if (res.refresh_token) {
+      setRefreshToken(res.refresh_token);
+    }
     setCurrentUser(res.user);
 
     const isSuperAdmin = res.user.is_superuser || res.user.roles?.some((r: any) => r.name === "Super Admin");

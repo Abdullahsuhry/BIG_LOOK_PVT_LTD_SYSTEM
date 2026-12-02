@@ -11,6 +11,17 @@ export function setAuthToken(token: string) {
   }
 }
 
+export function getRefreshToken(): string | null {
+  if (typeof window === "undefined") return null;
+  return localStorage.getItem("biglook_refresh_token");
+}
+
+export function setRefreshToken(token: string) {
+  if (typeof window !== "undefined") {
+    localStorage.setItem("biglook_refresh_token", token);
+  }
+}
+
 export function getCurrentUser(): any | null {
   if (typeof window === "undefined") return null;
   const user = localStorage.getItem("biglook_user");
@@ -23,35 +34,99 @@ export function setCurrentUser(user: any) {
   }
 }
 
-export function logout() {
+export function clearSessionStorage() {
   if (typeof window !== "undefined") {
     localStorage.removeItem("biglook_token");
+    localStorage.removeItem("biglook_refresh_token");
     localStorage.removeItem("biglook_user");
+  }
+}
+
+export function logout() {
+  if (typeof window !== "undefined") {
+    clearSessionStorage();
     window.location.href = "/login";
   }
+}
+
+let activeRefreshPromise: Promise<string | null> | null = null;
+
+export async function tryRefreshAccessToken(): Promise<string | null> {
+  if (typeof window === "undefined") return null;
+  const refreshToken = getRefreshToken();
+  if (!refreshToken) return null;
+
+  if (activeRefreshPromise) {
+    return activeRefreshPromise;
+  }
+
+  activeRefreshPromise = (async () => {
+    try {
+      const res = await fetch(`${API_BASE}/auth/refresh`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ refresh_token: refreshToken }),
+      });
+      if (!res.ok) {
+        return null;
+      }
+      const data = await res.json();
+      if (data.access_token) {
+        setAuthToken(data.access_token);
+        if (data.refresh_token) setRefreshToken(data.refresh_token);
+        if (data.user) setCurrentUser(data.user);
+        return data.access_token as string;
+      }
+      return null;
+    } catch {
+      return null;
+    } finally {
+      activeRefreshPromise = null;
+    }
+  })();
+
+  return activeRefreshPromise;
 }
 
 export async function apiRequest<T = any>(
   endpoint: string,
   options: RequestInit = {}
 ): Promise<T> {
-  const token = getAuthToken();
   const isFormData = typeof FormData !== "undefined" && options.body instanceof FormData;
-  const headers: HeadersInit = {
-    ...(isFormData ? {} : { "Content-Type": "application/json" }),
-    ...(options.headers || {}),
+  const isAuthEndpoint = endpoint.startsWith("/auth/login") || endpoint.startsWith("/auth/refresh") || endpoint.startsWith("/auth/otp") || endpoint.startsWith("/auth/setup-password");
+
+  const makeFetch = (tokenOverride?: string | null) => {
+    const token = tokenOverride !== undefined ? tokenOverride : getAuthToken();
+    const headers: HeadersInit = {
+      ...(isFormData ? {} : { "Content-Type": "application/json" }),
+      ...(options.headers || {}),
+    };
+    if (token) {
+      (headers as Record<string, string>)["Authorization"] = `Bearer ${token}`;
+    }
+    const url = endpoint.startsWith("http")
+      ? endpoint
+      : `${API_BASE}${endpoint.startsWith("/") ? "" : "/"}${endpoint}`;
+
+    return fetch(url, { ...options, headers });
   };
 
-  if (token) {
-    (headers as Record<string, string>)["Authorization"] = `Bearer ${token}`;
+  let response = await makeFetch();
+
+  // Attempt silent refresh on 401 before giving up
+  if (response.status === 401 && !isAuthEndpoint) {
+    const newToken = await tryRefreshAccessToken();
+    if (newToken) {
+      response = await makeFetch(newToken);
+    } else {
+      clearSessionStorage();
+      if (typeof window !== "undefined" && window.location.pathname.startsWith("/admin")) {
+        const nextPath = encodeURIComponent(window.location.pathname);
+        window.location.href = `/login?next=${nextPath}&expired=1`;
+      }
+      throw new Error("Your session has expired. Redirecting to sign in...");
+    }
   }
-
-  const url = endpoint.startsWith("http") ? endpoint : `${API_BASE}${endpoint.startsWith("/") ? "" : "/"}${endpoint}`;
-
-  const response = await fetch(url, {
-    ...options,
-    headers,
-  });
 
   if (!response.ok) {
     let errorMsg = `Request failed (${response.status})`;
@@ -68,14 +143,22 @@ export async function apiRequest<T = any>(
 }
 
 export async function downloadAuthenticatedFile(endpoint: string, fallbackFilename: string) {
-  const token = getAuthToken();
   const url = endpoint.startsWith("http")
     ? endpoint
     : `${API_BASE}${endpoint.startsWith("/") ? "" : "/"}${endpoint}`;
 
-  const response = await fetch(url, {
-    headers: token ? { Authorization: `Bearer ${token}` } : {},
-  });
+  const doDownload = (tok: string | null) =>
+    fetch(url, {
+      headers: tok ? { Authorization: `Bearer ${tok}` } : {},
+    });
+
+  let response = await doDownload(getAuthToken());
+  if (response.status === 401) {
+    const refreshed = await tryRefreshAccessToken();
+    if (refreshed) {
+      response = await doDownload(refreshed);
+    }
+  }
 
   if (!response.ok) {
     let errorMsg = `Download failed (${response.status})`;

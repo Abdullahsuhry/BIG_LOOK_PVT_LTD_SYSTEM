@@ -94,3 +94,25 @@ def test_otp_resend_cooldown(db):
         request_otp(data=req, db=db)
     assert excinfo.value.status_code == 429
     assert "Please wait" in excinfo.value.detail
+
+
+def test_refresh_access_token_flow(db):
+    from backend.app.api.auth import refresh_access_token
+    from backend.app.core.security import create_refresh_token, decode_token
+    from backend.app.schemas.auth import RefreshTokenRequest
+
+    admin = db.query(User).filter(User.email == settings.SUPER_ADMIN_EMAIL).first()
+    assert admin is not None
+
+    ref_tok = create_refresh_token(admin.id)
+    res = refresh_access_token(data=RefreshTokenRequest(refresh_token=ref_tok), db=db)
+    assert res.access_token is not None
+    assert res.refresh_token is not None
+    decoded = decode_token(res.access_token)
+    assert decoded["type"] == "access"
+    assert decoded["sub"] == str(admin.id)
+
+    # Passing an access token as a refresh token must fail cleanly
+    with pytest.raises(HTTPException) as exc:
+        refresh_access_token(data=RefreshTokenRequest(refresh_token=res.access_token), db=db)
+    assert exc.value.status_code == 401

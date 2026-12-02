@@ -3,7 +3,7 @@ from sqlalchemy.orm import Session
 
 from backend.app.api.deps import get_current_user, get_db
 from backend.app.core.config import settings
-from backend.app.core.security import create_access_token, create_refresh_token
+from backend.app.core.security import create_access_token, create_refresh_token, decode_token
 from backend.app.models.user import User
 from backend.app.schemas.auth import (
     LoginOTPVerifyRequest,
@@ -12,6 +12,7 @@ from backend.app.schemas.auth import (
     OTPRequest,
     OTPVerifyRequest,
     PasswordSetupRequest,
+    RefreshTokenRequest,
     TokenResponse,
     UserOut,
 )
@@ -129,6 +130,39 @@ def verify_login_otp(data: LoginOTPVerifyRequest, db: Session = Depends(get_db))
         user=user
     )
 
+
+
+@router.post("/refresh", response_model=TokenResponse)
+def refresh_access_token(data: RefreshTokenRequest, db: Session = Depends(get_db)):
+    """
+    Exchanges a valid refresh token for a fresh access token and rotated refresh token.
+    Keeps long-running Shop POS Monitors authenticated without interrupting checkout.
+    """
+    payload = decode_token(data.refresh_token)
+    if not payload or payload.get("type") != "refresh":
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid or expired refresh token. Please sign in again."
+        )
+
+    user_id = payload.get("sub")
+    if not user_id:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid refresh token payload.")
+
+    user = db.query(User).filter(User.id == int(user_id)).first()
+    if not user or not user.is_active:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="User account inactive or missing.")
+
+    role_claim = "admin" if (user.is_superuser or any(r.name in ["Super Admin", "Admin"] for r in user.roles)) else "user"
+    access_token = create_access_token(user.id, claims={"email": user.email, "role": role_claim})
+    refresh_token = create_refresh_token(user.id)
+
+    return TokenResponse(
+        access_token=access_token,
+        refresh_token=refresh_token,
+        token_type="bearer",
+        user=user
+    )
 
 
 @router.get("/me", response_model=UserOut)
