@@ -28,6 +28,16 @@ Ideal when placing one monitor facing the cashier and a second monitor facing cu
 
 ---
 
+## Option 3: Another Cashier PC / Counter Monitor Over Shop LAN (No Code Needed)
+
+If you have a **second cashier computer or laptop** at another counter:
+1. **Do NOT copy `start_shop_pos.bat` to the second PC** (`start_shop_pos.bat` starts the local database/backend, which only lives on the Main Shop PC).
+2. On the **Main Shop PC**, right-click **`allow_lan_firewall.bat`** and choose **Run as administrator** once to allow Port `3000` over your Shop Wi-Fi/LAN.
+3. Copy **only [`open_cashier_monitor.bat`](../open_cashier_monitor.bat)** onto the Desktop of the **second cashier PC**.
+4. Double-click **`open_cashier_monitor.bat`** on the second PC — it connects over LAN (`http://192.168.50.231:3000/admin/pos`) and opens full-screen POS App Mode with **zero code, Python, or Node.js** installed on that PC.
+
+---
+
 ## Hardware Configuration
 
 ### USB Barcode Scanners (HID Keyboard Wedge)

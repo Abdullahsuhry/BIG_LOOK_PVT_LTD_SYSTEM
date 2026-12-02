@@ -83,4 +83,4 @@ echo   * Cashier POS : http://localhost:3000/admin/pos
 echo   * Customer Screen : http://localhost:3000/pos-display
 echo   * Keyboard Shortcuts : F2=Scan  F4=Clear  F8=Checkout
 echo ========================================================
-exit
+exit /b 0
