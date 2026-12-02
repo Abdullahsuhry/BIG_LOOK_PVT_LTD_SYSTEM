@@ -61,4 +61,17 @@
     box-shadow: none !important;
     border: none !important;
   }
+
+  .print-only-a4 {
+    position: static !important;
+    width: 100% !important;
+    max-width: 210mm !important;
+    margin: 0 auto !important;
+    padding: 8mm !important;
+    background: #ffffff !important;
+    box-shadow: none !important;
+    border: none !important;
+    overflow: visible !important;
+    max-height: none !important;
+  }
 }
