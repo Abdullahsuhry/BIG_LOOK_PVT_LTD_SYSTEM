@@ -19,7 +19,17 @@ export default function AdminInventoryPage() {
   const [suppliers, setSuppliers] = useState<any[]>([]);
   const [imports, setImports] = useState<any[]>([]);
   const [warehouses, setWarehouses] = useState<any[]>([]);
+  const [products, setProducts] = useState<any[]>([]);
+  const [transactions, setTransactions] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+
+  // Stock Adjustment State
+  const [adjWarehouseId, setAdjWarehouseId] = useState<number>(1);
+  const [adjProductId, setAdjProductId] = useState<number>(0);
+  const [adjType, setAdjType] = useState<"ADD" | "REMOVE" | "DAMAGE">("ADD");
+  const [adjQty, setAdjQty] = useState<number>(10);
+  const [adjReason, setAdjReason] = useState<string>("");
+  const [adjFeedback, setAdjFeedback] = useState<string | null>(null);
 
   // New Material Form
   const [name, setName] = useState("");
@@ -35,18 +45,24 @@ export default function AdminInventoryPage() {
   const loadAll = async () => {
     setLoading(true);
     try {
-      const [m, b, s, imp, wh] = await Promise.all([
+      const [m, b, s, imp, wh, prods, txs] = await Promise.all([
         apiRequest("/raw-materials"),
         apiRequest("/raw-materials/batches"),
         apiRequest("/suppliers"),
         apiRequest("/suppliers/imports"),
-        apiRequest("/warehouses")
+        apiRequest("/warehouses"),
+        apiRequest("/products?limit=200").catch(() => []),
+        apiRequest("/warehouses/transactions?limit=50").catch(() => []),
       ]);
       setMaterials(m);
       setBatches(b);
       setSuppliers(s);
       setImports(imp);
       setWarehouses(wh);
+      setProducts(Array.isArray(prods) ? prods : []);
+      setTransactions(Array.isArray(txs) ? txs : []);
+      if (wh.length > 0) setAdjWarehouseId(wh[0].id);
+      if (Array.isArray(prods) && prods.length > 0 && adjProductId === 0) setAdjProductId(prods[0].id);
     } catch (e) {
       console.error(e);
     } finally {
@@ -91,6 +107,29 @@ export default function AdminInventoryPage() {
       loadAll();
     } catch (err: any) {
       alert(`Receive failed: ${err.message}`);
+    }
+  };
+
+  const handleStockAdjustment = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!adjProductId || adjQty <= 0) return;
+    setAdjFeedback(null);
+    try {
+      const res = await apiRequest("/warehouses/adjust-stock", {
+        method: "POST",
+        body: JSON.stringify({
+          warehouse_id: Number(adjWarehouseId),
+          product_id: Number(adjProductId),
+          adjustment_type: adjType,
+          quantity: Number(adjQty),
+          reason: adjReason.trim() || undefined,
+        }),
+      });
+      setAdjFeedback(`Stock adjusted! Available quantity updated to ${res.new_available_stock} units.`);
+      setAdjReason("");
+      await loadAll();
+    } catch (err: any) {
+      alert(`Adjustment failed: ${err.message}`);
     }
   };
 
@@ -263,6 +302,139 @@ export default function AdminInventoryPage() {
           </div>
         </div>
 
+      </div>
+
+      {/* Finished Product Stock Adjustment Controls */}
+      <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
+        <div className="flex items-center justify-between">
+          <h3 className="font-bold text-sm text-navy-950 flex items-center space-x-2">
+            <Layers className="w-4 h-4 text-navy-950" />
+            <span>Finished Goods Warehouse Stock Adjustment</span>
+          </h3>
+          {adjFeedback && (
+            <span className="text-xs font-bold text-emerald-700 bg-emerald-50 px-3 py-1 rounded-lg border border-emerald-200">
+              {adjFeedback}
+            </span>
+          )}
+        </div>
+
+        <form onSubmit={handleStockAdjustment} className="grid grid-cols-1 sm:grid-cols-6 gap-3 text-xs">
+          <select
+            value={adjWarehouseId}
+            onChange={(e) => setAdjWarehouseId(Number(e.target.value))}
+            className="px-3 py-2.5 rounded-lg border border-slate-200 bg-white font-semibold"
+          >
+            {warehouses.map((w) => (
+              <option key={w.id} value={w.id}>
+                {w.name}
+              </option>
+            ))}
+          </select>
+
+          <select
+            value={adjProductId}
+            onChange={(e) => setAdjProductId(Number(e.target.value))}
+            className="sm:col-span-2 px-3 py-2.5 rounded-lg border border-slate-200 bg-white font-semibold"
+          >
+            {products.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.name} ({p.available_stock} in stock)
+              </option>
+            ))}
+          </select>
+
+          <select
+            value={adjType}
+            onChange={(e) => setAdjType(e.target.value as any)}
+            className="px-3 py-2.5 rounded-lg border border-slate-200 bg-white font-bold"
+          >
+            <option value="ADD">+ Add Stock</option>
+            <option value="REMOVE">- Deduct Stock</option>
+            <option value="DAMAGE">Damage Write-off</option>
+          </select>
+
+          <input
+            type="number"
+            min="1"
+            value={adjQty}
+            onChange={(e) => setAdjQty(Number(e.target.value))}
+            placeholder="Qty"
+            className="px-3 py-2.5 rounded-lg border border-slate-200 font-bold"
+            required
+          />
+
+          <button
+            type="submit"
+            className="px-4 py-2.5 bg-navy-950 hover:bg-navy-900 text-gold-400 font-bold rounded-lg transition"
+          >
+            Apply Adjustment
+          </button>
+
+          <input
+            type="text"
+            value={adjReason}
+            onChange={(e) => setAdjReason(e.target.value)}
+            placeholder="Optional audit reason / physical count note..."
+            className="sm:col-span-6 px-3 py-2 rounded-lg border border-slate-200 bg-slate-50 text-xs"
+          />
+        </form>
+      </div>
+
+      {/* Stock Movement Audit Trail Ledger */}
+      <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div className="p-5 border-b border-slate-100 flex items-center justify-between">
+          <div>
+            <h3 className="font-bold text-sm text-navy-950">Inventory Stock Movements Ledger</h3>
+            <p className="text-[11px] text-slate-400">
+              Complete audit history of POS sales, PO receipts, returns, and adjustments
+            </p>
+          </div>
+          <span className="text-xs text-slate-400 font-mono">{transactions.length} recent records</span>
+        </div>
+
+        <div className="overflow-x-auto max-h-80 overflow-y-auto">
+          <table className="w-full text-left text-xs">
+            <thead className="bg-slate-50 text-slate-500 font-bold uppercase text-[10px] border-b border-slate-100 sticky top-0">
+              <tr>
+                <th className="p-3.5">Date</th>
+                <th className="p-3.5">Type</th>
+                <th className="p-3.5">Item &amp; SKU</th>
+                <th className="p-3.5">Reference</th>
+                <th className="p-3.5 text-center">Qty</th>
+                <th className="p-3.5">Notes</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {transactions.length === 0 ? (
+                <tr>
+                  <td colSpan={6} className="p-6 text-center text-slate-400">
+                    No inventory movement transactions recorded yet.
+                  </td>
+                </tr>
+              ) : (
+                transactions.map((tx) => (
+                  <tr key={tx.id} className="hover:bg-slate-50/70">
+                    <td className="p-3.5 text-slate-500 whitespace-nowrap">
+                      {tx.created_at ? new Date(tx.created_at).toLocaleString() : ""}
+                    </td>
+                    <td className="p-3.5">
+                      <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-slate-100 text-navy-950">
+                        {tx.transaction_type}
+                      </span>
+                    </td>
+                    <td className="p-3.5">
+                      <p className="font-bold text-navy-950">{tx.item_name}</p>
+                      <span className="text-[10px] text-slate-400 font-mono">{tx.item_sku}</span>
+                    </td>
+                    <td className="p-3.5 font-mono text-slate-600">{tx.reference_id || "—"}</td>
+                    <td className="p-3.5 text-center font-black text-navy-950">{tx.quantity}</td>
+                    <td className="p-3.5 text-slate-500 max-w-xs truncate">{tx.notes}</td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
       </div>
 
     </div>
