@@ -75,6 +75,12 @@ function LoginForm() {
     );
     const isDealer = res.user.roles?.some((r: any) => r.name === "Dealer");
 
+    const nextUrl = searchParams.get("next");
+    if (nextUrl && nextUrl.startsWith("/")) {
+      router.push(nextUrl);
+      return;
+    }
+
     if (isStaff) {
       router.push("/admin");
     } else if (isDealer) {
