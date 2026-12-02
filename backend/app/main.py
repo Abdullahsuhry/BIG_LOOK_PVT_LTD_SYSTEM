@@ -15,6 +15,7 @@ from backend.app.api import (
     distribution,
     expenses,
     invoices,
+    notifications,
     orders,
     production,
     products,
@@ -105,6 +106,7 @@ app.include_router(expenses.router, prefix=f"{settings.API_V1_STR}/expenses", ta
 app.include_router(returns.router, prefix=f"{settings.API_V1_STR}/returns", tags=["Order Returns & Restocking"])
 app.include_router(purchases.router, prefix=f"{settings.API_V1_STR}/purchases", tags=["Supplier Purchase Orders"])
 app.include_router(settings_api.router, prefix=f"{settings.API_V1_STR}/settings", tags=["Application Settings & Backup"])
+app.include_router(notifications.router, prefix=f"{settings.API_V1_STR}/notifications", tags=["Notifications & Live Alerts"])
 app.include_router(ai_assistant.router, prefix=f"{settings.API_V1_STR}/ai", tags=["BIG LOOK AI Assistant"])
 
 # Mount Static File Uploads Directory
