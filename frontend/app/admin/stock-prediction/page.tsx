@@ -245,7 +245,21 @@ export default function StockPredictionPage() {
                     </td>
                     <td className="p-3.5 text-center">
                       {f.avg_daily_sales > 0 ? (
-                        <span className="font-bold text-navy-950">{f.avg_daily_sales} / day</span>
+                        <div>
+                          <span className="font-bold text-navy-950 block">{Number(f.avg_daily_sales).toFixed(2)} / day</span>
+                          <span className="text-[10px] text-slate-400 font-mono">
+                            7d:{f.sales_7d} &bull; 30d:{f.sales_30d} &bull; 90d:{f.sales_90d}
+                          </span>
+                          {f.trend_percent !== 0 && (
+                            <span
+                              className={`block text-[10px] font-bold ${
+                                f.trend_percent > 0 ? "text-emerald-600" : "text-rose-500"
+                              }`}
+                            >
+                              {f.trend_percent > 0 ? `+${f.trend_percent}%` : `${f.trend_percent}%`} vs 30d
+                            </span>
+                          )}
+                        </div>
                       ) : (
                         <span className="text-slate-400 text-[10px]">No sales recorded</span>
                       )}
