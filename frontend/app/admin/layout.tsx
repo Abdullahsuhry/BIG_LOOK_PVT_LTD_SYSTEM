@@ -6,11 +6,14 @@ import { usePathname, useRouter } from "next/navigation";
 import {
   Barcode,
   BarChart3,
+  Bell,
   Boxes,
   CalendarCheck,
   ChevronLeft,
   ChevronRight,
   ExternalLink,
+  FileSpreadsheet,
+  FileText,
   LayoutDashboard,
   LogOut,
   Menu,
@@ -27,12 +30,13 @@ import {
   Users,
   X,
 } from "lucide-react";
-import { getCurrentUser, logout } from "@/lib/api";
+import { apiRequest, getCurrentUser, logout } from "@/lib/api";
 import BrandLogo from "@/components/BrandLogo";
 
 const NAV_ITEMS = [
   { label: "Dashboard", href: "/admin", icon: LayoutDashboard },
   { label: "Sales / POS Cashier", href: "/admin/pos", icon: ShoppingCart },
+  { label: "Orders & Billing", href: "/admin/orders", icon: FileText },
   { label: "Shop Monitor Setup", href: "/admin/shop-monitor", icon: MonitorCheck },
   { label: "Products Catalog", href: "/admin/products", icon: Package },
   { label: "Inventory Stock", href: "/admin/inventory", icon: Boxes },
@@ -44,6 +48,8 @@ const NAV_ITEMS = [
   { label: "Expenses", href: "/admin/expenses", icon: Receipt },
   { label: "Daily Summary", href: "/admin/daily-summary", icon: CalendarCheck },
   { label: "Returns & Restock", href: "/admin/returns", icon: RotateCcw },
+  { label: "Reports & Exports", href: "/admin/reports", icon: FileSpreadsheet },
+  { label: "Notifications", href: "/admin/notifications", icon: Bell },
   { label: "Barcode Labels", href: "/admin/products/labels", icon: Barcode },
   { label: "Settings & Backup", href: "/admin/settings", icon: Settings },
   { label: "Staff & RBAC", href: "/admin/users", icon: ShieldCheck, chiefOnly: true },
@@ -55,6 +61,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   const [user, setUser] = useState<any>(null);
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [unreadAlerts, setUnreadAlerts] = useState<number>(0);
 
   useEffect(() => {
     const curr = getCurrentUser();
@@ -62,8 +69,11 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
       router.push("/login");
     } else {
       setUser(curr);
+      apiRequest("/notifications?limit=15")
+        .then((res) => setUnreadAlerts(res?.unread_count || 0))
+        .catch(() => {});
     }
-  }, []);
+  }, [pathname]);
 
   const isChiefAdmin = user?.is_superuser || user?.roles?.some((r: any) => r.name === "Super Admin");
 
@@ -159,6 +169,11 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                 >
                   <Icon className={`w-4 h-4 shrink-0 ${isActive ? "text-gold-400" : "text-slate-400"}`} />
                   {!collapsed && <span className="truncate">{item.label}</span>}
+                  {!collapsed && item.href === "/admin/notifications" && unreadAlerts > 0 && (
+                    <span className="ml-auto text-[10px] px-1.5 py-0.5 rounded-full bg-rose-500 text-white font-extrabold">
+                      {unreadAlerts > 99 ? "99+" : unreadAlerts}
+                    </span>
+                  )}
                   {!collapsed && item.chiefOnly && (
                     <span className="ml-auto text-[9px] px-1 py-0.2 rounded bg-gold-400/20 text-gold-300 font-extrabold border border-gold-400/30">
                       CHIEF
