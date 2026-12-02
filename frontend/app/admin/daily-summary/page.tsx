@@ -17,7 +17,7 @@ import {
   CheckCircle2,
   FileSpreadsheet
 } from "lucide-react";
-import { apiRequest } from "@/lib/api";
+import { apiRequest, downloadAuthenticatedFile } from "@/lib/api";
 
 export default function DailySummaryPage() {
   const [summary, setSummary] = useState<any | null>(null);
@@ -88,10 +88,16 @@ export default function DailySummaryPage() {
     }
   };
 
-  const handleDownloadCSV = () => {
-    const token = localStorage.getItem("access_token");
-    const url = `http://127.0.0.1:8000/api/v1/daily-summary/export?date=${selectedDate}`;
-    window.open(url, "_blank");
+  const handleDownloadCSV = async () => {
+    try {
+      await downloadAuthenticatedFile(
+        `/daily-summary/export?date=${selectedDate}`,
+        `daily_summary_${selectedDate}.csv`
+      );
+      setToast(`Exported CSV summary for ${selectedDate}.`);
+    } catch (err: any) {
+      alert(err.message || "Failed to download CSV export.");
+    }
   };
 
   const metrics = activeTab === "daily" ? summary : rangeData?.aggregated;

@@ -14,7 +14,7 @@ import {
   ShieldCheck,
   RefreshCw
 } from "lucide-react";
-import { apiRequest } from "@/lib/api";
+import { apiRequest, downloadAuthenticatedFile } from "@/lib/api";
 
 export default function SettingsPage() {
   const [settingsData, setSettingsData] = useState<{ [key: string]: any }>({});
@@ -80,10 +80,16 @@ export default function SettingsPage() {
     }
   };
 
-  const handleDownloadBackup = () => {
-    const token = localStorage.getItem("access_token");
-    const url = `http://127.0.0.1:8000/api/v1/settings/backup`;
-    window.open(url, "_blank");
+  const handleDownloadBackup = async () => {
+    try {
+      await downloadAuthenticatedFile(
+        "/settings/backup",
+        `big_look_backup_${new Date().toISOString().slice(0, 10)}.db`
+      );
+      setToast("SQLite database backup downloaded successfully.");
+    } catch (err: any) {
+      alert(err.message || "Failed to download database backup.");
+    }
   };
 
   const handleRestoreBackup = async (e: React.FormEvent) => {
@@ -102,21 +108,11 @@ export default function SettingsPage() {
       const formData = new FormData();
       formData.append("file", restoreFile);
 
-      const token = localStorage.getItem("access_token");
-      const res = await fetch("http://127.0.0.1:8000/api/v1/settings/restore", {
+      const result = await apiRequest("/settings/restore", {
         method: "POST",
-        headers: {
-          Authorization: `Bearer ${token}`
-        },
         body: formData
       });
 
-      if (!res.ok) {
-        const errJson = await res.json();
-        throw new Error(errJson.detail || "Database restoration failed.");
-      }
-
-      const result = await res.json();
       setToast(result.message);
       setRestoreFile(null);
       await loadSettings();

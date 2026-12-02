@@ -66,3 +66,39 @@ export async function apiRequest<T = any>(
 
   return response.json();
 }
+
+export async function downloadAuthenticatedFile(endpoint: string, fallbackFilename: string) {
+  const token = getAuthToken();
+  const url = endpoint.startsWith("http")
+    ? endpoint
+    : `${API_BASE}${endpoint.startsWith("/") ? "" : "/"}${endpoint}`;
+
+  const response = await fetch(url, {
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+  });
+
+  if (!response.ok) {
+    let errorMsg = `Download failed (${response.status})`;
+    try {
+      const errJson = await response.json();
+      errorMsg = errJson.detail || errorMsg;
+    } catch {
+      // ignore
+    }
+    throw new Error(errorMsg);
+  }
+
+  const blob = await response.blob();
+  const disposition = response.headers.get("Content-Disposition") || "";
+  const match = disposition.match(/filename="?([^"]+)"?/i);
+  const filename = match ? match[1] : fallbackFilename;
+
+  const objectUrl = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = objectUrl;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(objectUrl);
+}
