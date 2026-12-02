@@ -24,6 +24,7 @@ import {
 import { apiRequest } from "@/lib/api";
 import { playErrorBeep, playScanBeep, playSuccessChime } from "@/lib/posAudio";
 import { publishCustomerDisplayState } from "@/lib/posDisplaySync";
+import OrderBillModal from "@/components/OrderBillModal";
 
 interface CartItem {
   product_id: number;
@@ -51,6 +52,7 @@ export default function POSCashierPage() {
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [message, setMessage] = useState<{ text: string; type: "success" | "error" | "info" } | null>(null);
   const [completedOrder, setCompletedOrder] = useState<any | null>(null);
+  const [showDigitalBillModal, setShowDigitalBillModal] = useState(false);
 
   const barcodeInputRef = useRef<HTMLInputElement>(null);
 
@@ -293,6 +295,7 @@ export default function POSCashierPage() {
         "Walk-in Retail Customer";
 
       const receiptData = {
+        order_id: result.id,
         order_number: result.order_number,
         created_at: result.created_at || new Date().toISOString(),
         items: [...cart],
@@ -823,19 +826,29 @@ export default function POSCashierPage() {
               <p>Returns accepted within 7 days with valid receipt.</p>
             </div>
 
-            <div className="no-print flex gap-2 pt-2">
+            <div className="no-print flex flex-wrap gap-2 pt-2">
               <button
                 type="button"
                 onClick={() => window.print()}
                 className="flex-1 py-2.5 bg-navy-950 text-white rounded-xl text-xs font-bold hover:bg-navy-900 transition flex items-center justify-center space-x-1.5"
               >
                 <Printer className="w-3.5 h-3.5" />
-                <span>Print 80mm Receipt</span>
+                <span>Print 80mm</span>
               </button>
+              {completedOrder.order_id && (
+                <button
+                  type="button"
+                  onClick={() => setShowDigitalBillModal(true)}
+                  className="flex-1 py-2.5 bg-emerald-600 text-white rounded-xl text-xs font-bold hover:bg-emerald-700 transition flex items-center justify-center space-x-1"
+                >
+                  <span>Email / WhatsApp</span>
+                </button>
+              )}
               <button
                 type="button"
                 onClick={() => {
                   setCompletedOrder(null);
+                  setShowDigitalBillModal(false);
                   publishCustomerDisplayState({
                     status: "IDLE",
                     items: [],
@@ -853,6 +866,15 @@ export default function POSCashierPage() {
             </div>
           </div>
         </div>
+      )}
+
+      {/* Online Email / WhatsApp & A4 Digital Bill Modal for POS Order */}
+      {showDigitalBillModal && completedOrder?.order_id && (
+        <OrderBillModal
+          orderId={completedOrder.order_id}
+          defaultFormat="thermal"
+          onClose={() => setShowDigitalBillModal(false)}
+        />
       )}
     </div>
   );
