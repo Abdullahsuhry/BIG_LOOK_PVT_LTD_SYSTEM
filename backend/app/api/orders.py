@@ -18,6 +18,7 @@ from backend.app.schemas.order import (
     OrderCreate,
     OrderOut,
     OrderStatusUpdate,
+    POSOrderCreate,
 )
 from backend.app.services.email_service import email_service
 from backend.app.services.order_service import OrderService
@@ -161,6 +162,29 @@ def checkout_cart(
     db.commit()
 
     return order
+
+
+@router.post("/pos-sale", response_model=OrderOut)
+def create_pos_sale(
+    data: POSOrderCreate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_permission("orders:view"))
+):
+    """
+    Processes direct in-store Shop Counter POS sale without requiring an online cart.
+    Deducts physical stock immediately and creates receipt invoice + payment.
+    """
+    items_data = [it.model_dump() for it in data.items]
+    return OrderService.create_pos_sale(
+        db=db,
+        items_data=items_data,
+        cashier_user_id=current_user.id,
+        customer_id=data.customer_id,
+        warehouse_id=data.warehouse_id,
+        payment_method=data.payment_method,
+        discount=data.discount,
+        notes=data.notes,
+    )
 
 
 @router.get("", response_model=List[OrderOut])

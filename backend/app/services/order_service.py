@@ -11,6 +11,7 @@ from backend.app.models.distribution import DistrictSetting
 from backend.app.models.invoice import Invoice, Payment
 from backend.app.models.order import Cart, CartItem, Order, OrderItem, OrderStatusHistory
 from backend.app.models.product import Product
+from backend.app.models.user import User
 from backend.app.models.warehouse import InventoryItem, InventoryTransaction, Warehouse
 from backend.app.services.email_service import email_service
 
@@ -131,6 +132,7 @@ class OrderService:
                 "product_name": product.name,
                 "sku": product.sku,
                 "unit_price": unit_price,
+                "unit_cost": product.cost_price or Decimal("0.0"),
                 "quantity": qty,
                 "total_price": line_total
             })
@@ -178,6 +180,7 @@ class OrderService:
                 product_name=p_item["product_name"],
                 sku=p_item["sku"],
                 unit_price=p_item["unit_price"],
+                unit_cost=p_item["unit_cost"],
                 quantity=p_item["quantity"],
                 total_price=p_item["total_price"]
             )
@@ -451,5 +454,236 @@ class OrderService:
                 notes=notes
             )
 
+        return order
+
+    @staticmethod
+    def create_pos_sale(
+        db: Session,
+        items_data: List[Dict[str, Any]],
+        cashier_user_id: int,
+        customer_id: Optional[int] = None,
+        warehouse_id: Optional[int] = None,
+        payment_method: str = "CASH",
+        discount: Decimal = Decimal("0.0"),
+        notes: Optional[str] = None,
+    ) -> Order:
+        """
+        Processes an immediate in-store Shop POS sale:
+        - Resolves walk-in retail customer & counter address if none supplied
+        - Validates stock & deducts physical quantity_on_hand and quantity_available atomically
+        - Captures historical unit_cost on OrderItem for exact COGS / Gross Profit accounting
+        - Creates paid/unpaid Invoice + Payment record and updates customer debt for CREDIT sales
+        """
+        if not items_data:
+            raise HTTPException(status_code=400, detail="POS cart cannot be empty.")
+
+        customer = None
+        if customer_id:
+            customer = db.query(Customer).filter(Customer.id == customer_id).first()
+        if not customer:
+            customer = db.query(Customer).filter(Customer.customer_type == "RETAIL").first()
+        if not customer:
+            walkin_user = db.query(User).filter(User.email == "walkin@biglook.lk").first()
+            if not walkin_user:
+                walkin_user = User(
+                    email="walkin@biglook.lk",
+                    full_name="Walk-in Retail Customer",
+                    phone="+94112111222",
+                    hashed_password="POS_COUNTER_ACCOUNT",
+                    is_active=True,
+                    is_first_login_done=True,
+                )
+                db.add(walkin_user)
+                db.flush()
+            customer = Customer(
+                user_id=walkin_user.id,
+                customer_type="RETAIL",
+                credit_limit=Decimal("0.0"),
+                outstanding_balance=Decimal("0.0"),
+            )
+            db.add(customer)
+            db.flush()
+
+        address = db.query(Address).filter(Address.customer_id == customer.id).first()
+        if not address:
+            address = Address(
+                customer_id=customer.id,
+                label="Shop Counter",
+                recipient_name=customer.user.full_name if customer.user else "Walk-in Customer",
+                phone=(customer.user.phone if customer.user and customer.user.phone else "+94112111222"),
+                street_address="In-Store POS Counter",
+                city="Colombo",
+                district="Colombo",
+                postal_code="00100",
+                is_default=True,
+            )
+            db.add(address)
+            db.flush()
+
+        if not warehouse_id:
+            default_wh = db.query(Warehouse).filter(Warehouse.is_active == 1).first()
+            if not default_wh:
+                raise HTTPException(status_code=500, detail="No active distribution warehouse found.")
+            warehouse_id = default_wh.id
+
+        subtotal = Decimal("0.0")
+        prepared_items = []
+
+        for item_req in items_data:
+            product_id = item_req["product_id"]
+            qty = int(item_req["quantity"])
+            if qty <= 0:
+                raise HTTPException(status_code=400, detail="Item quantity must be greater than zero.")
+
+            product = db.query(Product).filter(Product.id == product_id, Product.is_active == True).first()
+            if not product:
+                raise HTTPException(status_code=404, detail=f"Product ID {product_id} not found or inactive.")
+
+            inv_record = (
+                db.query(InventoryItem)
+                .filter(
+                    InventoryItem.warehouse_id == warehouse_id,
+                    InventoryItem.product_id == product_id
+                )
+                .with_for_update()
+                .first()
+            )
+            available_stock = inv_record.quantity_available if inv_record else 0
+            if available_stock < qty:
+                raise HTTPException(
+                    status_code=400,
+                    detail=f"Insufficient stock for '{product.name}'. Available: {available_stock}, Requested: {qty}."
+                )
+
+            unit_price = (
+                Decimal(str(item_req["unit_price"]))
+                if item_req.get("unit_price") is not None
+                else OrderService.get_unit_price(db, customer, product)
+            )
+            unit_cost = (
+                Decimal(str(item_req["unit_cost"]))
+                if item_req.get("unit_cost") is not None
+                else (product.cost_price or Decimal("0.0"))
+            )
+            line_total = unit_price * Decimal(qty)
+            subtotal += line_total
+
+            inv_record.quantity_available -= qty
+            inv_record.quantity_on_hand = max(0, inv_record.quantity_on_hand - qty)
+
+            prepared_items.append({
+                "product_id": product.id,
+                "product_name": product.name,
+                "sku": product.sku,
+                "unit_price": unit_price,
+                "unit_cost": unit_cost,
+                "quantity": qty,
+                "total_price": line_total,
+            })
+
+        discount_dec = max(Decimal("0.0"), Decimal(str(discount or 0)))
+        if discount_dec > subtotal:
+            discount_dec = subtotal
+
+        total_amount = max(Decimal("0.0"), subtotal - discount_dec)
+
+        pay_method = payment_method.upper()
+        is_credit = pay_method == "CREDIT"
+
+        if is_credit and customer.credit_limit > Decimal("0.0"):
+            if customer.outstanding_balance + total_amount > customer.credit_limit:
+                raise HTTPException(
+                    status_code=400,
+                    detail=f"Credit limit exceeded for customer. Limit: Rs. {float(customer.credit_limit):,.2f}, Current Debt: Rs. {float(customer.outstanding_balance):,.2f}."
+                )
+
+        order_count = db.query(Order).count()
+        order_number = f"POS-{date.today().strftime('%y%m%d')}-{(order_count + 1):04d}"
+
+        order = Order(
+            order_number=order_number,
+            customer_id=customer.id,
+            order_type="WHOLESALE" if customer.customer_type == "DEALER" else "RETAIL",
+            order_status="DELIVERED",
+            payment_status="UNPAID" if is_credit else "PAID",
+            payment_method=pay_method,
+            subtotal=subtotal,
+            discount=discount_dec,
+            tax_amount=Decimal("0.0"),
+            delivery_fee=Decimal("0.0"),
+            total_amount=total_amount,
+            shipping_address_id=address.id,
+            warehouse_id=warehouse_id,
+            notes=notes or f"In-Store POS Sale ({pay_method})",
+        )
+        db.add(order)
+        db.flush()
+
+        for p_item in prepared_items:
+            db.add(OrderItem(
+                order_id=order.id,
+                product_id=p_item["product_id"],
+                product_name=p_item["product_name"],
+                sku=p_item["sku"],
+                unit_price=p_item["unit_price"],
+                unit_cost=p_item["unit_cost"],
+                quantity=p_item["quantity"],
+                total_price=p_item["total_price"],
+            ))
+            db.add(InventoryTransaction(
+                transaction_type="POS_SALE",
+                reference_id=order_number,
+                warehouse_id=warehouse_id,
+                product_id=p_item["product_id"],
+                quantity=Decimal(p_item["quantity"]),
+                unit_cost=p_item["unit_cost"],
+                notes=f"In-store POS sale {order_number}",
+            ))
+
+        db.add(OrderStatusHistory(
+            order_id=order.id,
+            old_status=None,
+            new_status="DELIVERED",
+            changed_by_user_id=cashier_user_id,
+            notes=f"Completed in-store POS transaction ({pay_method})",
+        ))
+
+        invoice_count = db.query(Invoice).count()
+        inv_number = f"INV-POS-{(invoice_count + 1):04d}"
+        invoice = Invoice(
+            invoice_number=inv_number,
+            order_id=order.id,
+            invoice_date=date.today(),
+            due_date=date.today() + timedelta(days=14 if is_credit else 0),
+            subtotal=subtotal,
+            tax_rate=Decimal("0.0"),
+            tax_amount=Decimal("0.0"),
+            delivery_fee=Decimal("0.0"),
+            total_due=total_amount,
+            amount_paid=Decimal("0.0") if is_credit else total_amount,
+            balance_due=total_amount if is_credit else Decimal("0.0"),
+            status="UNPAID" if is_credit else "PAID",
+        )
+        db.add(invoice)
+        db.flush()
+
+        if is_credit:
+            customer.outstanding_balance = (customer.outstanding_balance or Decimal("0.0")) + total_amount
+        else:
+            pay_count = db.query(Payment).count()
+            db.add(Payment(
+                payment_number=f"PAY-POS-{(pay_count + 1):04d}",
+                invoice_id=invoice.id,
+                payment_method=pay_method,
+                reference_number=order_number,
+                amount=total_amount,
+                payment_date=datetime.now(timezone.utc),
+                verification_status="VERIFIED",
+                verified_by_user_id=cashier_user_id,
+                notes=f"Instant POS settlement via {pay_method}",
+            ))
+
+        db.commit()
+        db.refresh(order)
         return order
 

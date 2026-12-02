@@ -65,6 +65,22 @@ class OrderCreate(BaseModel):
     notes: Optional[str] = None
 
 
+class POSOrderItemInput(BaseModel):
+    product_id: int
+    quantity: int = 1
+    unit_price: Optional[Decimal] = None
+    unit_cost: Optional[Decimal] = None
+
+
+class POSOrderCreate(BaseModel):
+    customer_id: Optional[int] = None
+    warehouse_id: Optional[int] = None
+    payment_method: str = "CASH"  # CASH, CARD, CREDIT
+    discount: Decimal = Decimal("0.0")
+    notes: Optional[str] = None
+    items: List[POSOrderItemInput]
+
+
 class OrderStatusUpdate(BaseModel):
     status: str
     notes: Optional[str] = None
