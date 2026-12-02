@@ -35,12 +35,20 @@ export default function ProductAnalyticsPage() {
   const [period, setPeriod] = useState<string>("30d");
   const [startDate, setStartDate] = useState<string>("");
   const [endDate, setEndDate] = useState<string>("");
+  const [selectedCategoryId, setSelectedCategoryId] = useState<string>("");
+  const [categoriesList, setCategoriesList] = useState<any[]>([]);
   const [overview, setOverview] = useState<any | null>(null);
   const [rankings, setRankings] = useState<any | null>(null);
   const [categoryData, setCategoryData] = useState<any[]>([]);
   const [trends, setTrends] = useState<any[]>([]);
   const [activeTab, setActiveTab] = useState<"top" | "profitable" | "lowest">("top");
   const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    apiRequest("/products/categories")
+      .then((cats) => setCategoriesList(Array.isArray(cats) ? cats : []))
+      .catch(() => {});
+  }, []);
 
   const loadAnalytics = async () => {
     try {
@@ -49,10 +57,11 @@ export default function ProductAnalyticsPage() {
       if (period === "custom" && startDate && endDate) {
         queryStr += `&start_date=${startDate}&end_date=${endDate}`;
       }
+      const catQuery = selectedCategoryId ? `${queryStr}&category_id=${selectedCategoryId}` : queryStr;
 
       const [ovData, rkData, catData, trData] = await Promise.all([
-        apiRequest(`/analytics/overview?${queryStr}`),
-        apiRequest(`/analytics/products-ranking?${queryStr}`),
+        apiRequest(`/analytics/overview?${catQuery}`),
+        apiRequest(`/analytics/products-ranking?${catQuery}`),
         apiRequest(`/analytics/category-performance?${queryStr}`),
         apiRequest(`/analytics/trends?${queryStr}`)
       ]);
@@ -70,7 +79,7 @@ export default function ProductAnalyticsPage() {
 
   useEffect(() => {
     loadAnalytics();
-  }, [period]);
+  }, [period, selectedCategoryId]);
 
   const handleCustomFilterSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -90,27 +99,42 @@ export default function ProductAnalyticsPage() {
           <h1 className="text-2xl sm:text-3xl font-extrabold text-navy-950">Product Sales & Profit Analytics</h1>
         </div>
 
-        {/* Period Selector Tabs */}
-        <div className="flex items-center space-x-1.5 bg-white p-1 rounded-xl border border-slate-200 shadow-sm text-xs font-bold">
-          {[
-            { id: "today", label: "Today" },
-            { id: "7d", label: "7 Days" },
-            { id: "30d", label: "30 Days" },
-            { id: "90d", label: "90 Days" },
-            { id: "custom", label: "Custom" }
-          ].map((t) => (
-            <button
-              key={t.id}
-              onClick={() => setPeriod(t.id)}
-              className={`px-3 py-1.5 rounded-lg transition ${
-                period === t.id
-                  ? "bg-navy-950 text-white shadow-sm"
-                  : "text-slate-600 hover:text-navy-950 hover:bg-slate-50"
-              }`}
-            >
-              {t.label}
-            </button>
-          ))}
+        {/* Period Selector Tabs & Category Filter */}
+        <div className="flex flex-wrap items-center gap-2">
+          <select
+            value={selectedCategoryId}
+            onChange={(e) => setSelectedCategoryId(e.target.value)}
+            className="bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs font-bold text-navy-950 shadow-sm focus:outline-none"
+          >
+            <option value="">All Categories</option>
+            {categoriesList.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.name}
+              </option>
+            ))}
+          </select>
+
+          <div className="flex items-center space-x-1.5 bg-white p-1 rounded-xl border border-slate-200 shadow-sm text-xs font-bold">
+            {[
+              { id: "today", label: "Today" },
+              { id: "7d", label: "7 Days" },
+              { id: "30d", label: "30 Days" },
+              { id: "90d", label: "90 Days" },
+              { id: "custom", label: "Custom" }
+            ].map((t) => (
+              <button
+                key={t.id}
+                onClick={() => setPeriod(t.id)}
+                className={`px-3 py-1.5 rounded-lg transition ${
+                  period === t.id
+                    ? "bg-navy-950 text-white shadow-sm"
+                    : "text-slate-600 hover:text-navy-950 hover:bg-slate-50"
+                }`}
+              >
+                {t.label}
+              </button>
+            ))}
+          </div>
         </div>
       </div>
 
