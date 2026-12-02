@@ -1,7 +1,13 @@
+import csv
+import io
+import json
+import urllib.parse
+import urllib.request
 from datetime import datetime, timezone
 from decimal import Decimal
 from typing import List, Optional
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
+from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
 from backend.app.api.deps import get_current_user, get_db, require_permission
@@ -10,6 +16,7 @@ from backend.app.models.customer import Customer
 from backend.app.models.invoice import Invoice, Payment
 from backend.app.models.order import Cart, CartItem, Order, OrderItem, OrderStatusHistory
 from backend.app.models.product import Product
+from backend.app.models.settings import Notification
 from backend.app.models.user import User
 from backend.app.schemas.invoice import ConfirmPaymentRequest
 from backend.app.schemas.order import (
@@ -20,6 +27,7 @@ from backend.app.schemas.order import (
     OrderStatusUpdate,
     POSOrderCreate,
 )
+from backend.app.services.bill_service import BillService, normalize_sri_lanka_phone
 from backend.app.services.email_service import email_service
 from backend.app.services.order_service import OrderService
 
@@ -395,4 +403,157 @@ def confirm_order_payment(
             print(f"[MAIL LOG] Payment receipt to customer failed: {e}")
 
     return order
+
+
+class SendBillEmailRequest(BaseModel):
+    email: Optional[str] = None
+
+
+class SendBillWhatsAppRequest(BaseModel):
+    phone: Optional[str] = None
+
+
+def _get_authorized_order(order_id: int, db: Session, current_user: User) -> Order:
+    order = db.query(Order).filter(Order.id == order_id).first()
+    if not order:
+        raise HTTPException(status_code=404, detail="Order not found.")
+
+    is_staff = current_user.is_superuser or any(
+        r.name in [
+            "Super Admin", "Admin", "Sales Manager",
+            "Warehouse Manager", "Finance Manager", "Delivery Manager"
+        ]
+        for r in current_user.roles
+    )
+    if not is_staff and (not order.customer or order.customer.user_id != current_user.id):
+        raise HTTPException(status_code=403, detail="Unauthorized to access this order bill.")
+    return order
+
+
+@router.get("/{id}/bill")
+def get_order_bill(
+    id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+    """
+    Generates complete itemized digital Bill / Tax Invoice payload (for A4/80mm print,
+    Email delivery, and pre-formatted Sri Lanka WhatsApp sharing).
+    """
+    order = _get_authorized_order(id, db, current_user)
+    return BillService.build_order_bill(db, order)
+
+
+@router.post("/{id}/send-bill-email")
+def send_order_bill_email(
+    id: int,
+    data: Optional[SendBillEmailRequest] = None,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+    """
+    Dispatches the itemized digital Bill / Tax Invoice to the customer via Email
+    and logs the notification event.
+    """
+    order = _get_authorized_order(id, db, current_user)
+    bill = BillService.build_order_bill(db, order)
+
+    target_email = (data.email.strip() if data and data.email else None) or bill["customer"].get("email")
+    if not target_email:
+        raise HTTPException(
+            status_code=400,
+            detail="No customer email address found on this order. Please enter a recipient email."
+        )
+
+    sent = email_service.send_order_bill_email(to_email=target_email, bill=bill)
+
+    notif_user_id = order.customer.user_id if order.customer and order.customer.user_id else current_user.id
+    db.add(Notification(
+        user_id=notif_user_id,
+        title=f"Bill Emailed: {bill['invoice_number']}",
+        message=f"Digital bill for Order #{order.order_number} (Rs. {bill['financials']['total_amount']:,.2f}) sent via email to {target_email}.",
+        channel="EMAIL",
+        is_read=False,
+    ))
+    db.commit()
+
+    return {
+        "status": "SUCCESS",
+        "sent": sent,
+        "recipient_email": target_email,
+        "invoice_number": bill["invoice_number"],
+        "message": f"Digital bill sent successfully to {target_email}."
+    }
+
+
+@router.post("/{id}/send-bill-whatsapp")
+def send_order_bill_whatsapp(
+    id: int,
+    data: Optional[SendBillWhatsAppRequest] = None,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+    """
+    Prepares or sends the itemized digital Bill via WhatsApp.
+    - If WHATSAPP_PHONE_NUMBER_ID and WHATSAPP_ACCESS_TOKEN are configured, dispatches via WhatsApp Cloud API.
+    - Otherwise returns normalized wa.me deep link and itemized message for instant counter sharing.
+    """
+    order = _get_authorized_order(id, db, current_user)
+    bill = BillService.build_order_bill(db, order)
+
+    raw_phone = (data.phone.strip() if data and data.phone else None) or bill["customer"].get("phone")
+    wa_phone = normalize_sri_lanka_phone(raw_phone)
+    wa_text = bill["whatsapp_message"]
+    encoded_msg = urllib.parse.quote(wa_text)
+    wa_link = f"https://wa.me/{wa_phone}?text={encoded_msg}" if wa_phone else f"https://wa.me/?text={encoded_msg}"
+
+    cloud_dispatched = False
+    cloud_error = None
+    if wa_phone and settings.WHATSAPP_PHONE_NUMBER_ID and settings.WHATSAPP_ACCESS_TOKEN:
+        try:
+            endpoint = f"https://graph.facebook.com/v19.0/{settings.WHATSAPP_PHONE_NUMBER_ID}/messages"
+            req_body = json.dumps({
+                "messaging_product": "whatsapp",
+                "to": wa_phone,
+                "type": "text",
+                "text": {"body": wa_text}
+            }).encode("utf-8")
+            req = urllib.request.Request(
+                endpoint,
+                data=req_body,
+                headers={
+                    "Authorization": f"Bearer {settings.WHATSAPP_ACCESS_TOKEN}",
+                    "Content-Type": "application/json",
+                },
+                method="POST",
+            )
+            with urllib.request.urlopen(req, timeout=8) as resp:
+                cloud_dispatched = 200 <= resp.status < 300
+        except Exception as exc:
+            cloud_error = str(exc)
+
+    notif_user_id = order.customer.user_id if order.customer and order.customer.user_id else current_user.id
+    db.add(Notification(
+        user_id=notif_user_id,
+        title=f"WhatsApp Bill Prepared: {bill['invoice_number']}",
+        message=f"WhatsApp bill link generated for Order #{order.order_number} ({wa_phone or 'No Phone'}).",
+        channel="WHATSAPP",
+        is_read=False,
+    ))
+    db.commit()
+
+    return {
+        "status": "SUCCESS",
+        "cloud_dispatched": cloud_dispatched,
+        "cloud_error": cloud_error,
+        "whatsapp_phone": wa_phone,
+        "whatsapp_link": wa_link,
+        "whatsapp_message": wa_text,
+        "invoice_number": bill["invoice_number"],
+        "message": (
+            f"Bill sent via WhatsApp Cloud API to +{wa_phone}."
+            if cloud_dispatched
+            else f"WhatsApp bill ready for +{wa_phone or 'recipient'}."
+        ),
+    }
 
