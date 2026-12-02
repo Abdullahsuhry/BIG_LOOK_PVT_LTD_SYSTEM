@@ -19,9 +19,10 @@ import {
   Pencil,
   Trash2,
   Image as ImageIcon,
-  UploadCloud
+  UploadCloud,
+  Download
 } from "lucide-react";
-import { apiRequest } from "@/lib/api";
+import { apiRequest, downloadAuthenticatedFile } from "@/lib/api";
 
 export default function AdminProductsPage() {
   const [products, setProducts] = useState<any[]>([]);
@@ -66,6 +67,12 @@ export default function AdminProductsPage() {
   // Image File Upload State
   const [uploadingImage, setUploadingImage] = useState(false);
   const [editUploadingImage, setEditUploadingImage] = useState(false);
+
+  // Category Creation Modal State
+  const [showCategoryModal, setShowCategoryModal] = useState(false);
+  const [newCatName, setNewCatName] = useState("");
+  const [newCatDesc, setNewCatDesc] = useState("");
+  const [savingCategory, setSavingCategory] = useState(false);
 
   // Direct Image File Upload Handler
   const handleFileUpload = async (file: File, isEdit: boolean = false) => {
@@ -337,13 +344,33 @@ export default function AdminProductsPage() {
           </p>
         </div>
 
-        <button
-          onClick={() => setShowAddModal(true)}
-          className="inline-flex items-center space-x-2 px-4 py-2.5 rounded-lg bg-navy-900 hover:bg-navy-800 text-gold-400 font-bold text-xs tracking-wider transition-all shadow-md self-start sm:self-auto"
-        >
-          <Plus className="w-4 h-4 text-gold-400" />
-          <span>Add Catalog Product</span>
-        </button>
+        <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+          <button
+            type="button"
+            onClick={() => downloadAuthenticatedFile("/products/export", "biglook_products_catalog.csv")}
+            className="inline-flex items-center space-x-1.5 px-3.5 py-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs transition-all shadow-sm"
+          >
+            <Download className="w-3.5 h-3.5" />
+            <span>Export CSV</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setShowCategoryModal(true)}
+            className="inline-flex items-center space-x-1.5 px-3.5 py-2.5 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 text-navy-950 font-bold text-xs transition-all"
+          >
+            <Tag className="w-3.5 h-3.5 text-gold-600" />
+            <span>New Category</span>
+          </button>
+
+          <button
+            onClick={() => setShowAddModal(true)}
+            className="inline-flex items-center space-x-2 px-4 py-2.5 rounded-lg bg-navy-900 hover:bg-navy-800 text-gold-400 font-bold text-xs tracking-wider transition-all shadow-md"
+          >
+            <Plus className="w-4 h-4 text-gold-400" />
+            <span>Add Catalog Product</span>
+          </button>
+        </div>
       </div>
 
       {/* KPI Cards */}
@@ -1054,6 +1081,94 @@ export default function AdminProductsPage() {
                   className="flex-1 py-3 rounded-lg bg-navy-900 hover:bg-navy-800 text-gold-400 font-bold transition-all shadow-md"
                 >
                   {updatingProduct ? "Saving Changes..." : "Save Product Changes"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* NEW CATEGORY MODAL */}
+      {showCategoryModal && (
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl max-w-md w-full p-6 space-y-4 shadow-2xl">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+              <h3 className="font-extrabold text-base text-navy-950">Create Product Category</h3>
+              <button
+                type="button"
+                onClick={() => setShowCategoryModal(false)}
+                className="text-slate-400 hover:text-slate-700"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                if (!newCatName.trim()) return;
+                setSavingCategory(true);
+                try {
+                  const slug = newCatName
+                    .trim()
+                    .toLowerCase()
+                    .replace(/[^a-z0-9]+/g, "-")
+                    .replace(/(^-|-$)/g, "");
+                  await apiRequest("/products/categories", {
+                    method: "POST",
+                    body: JSON.stringify({
+                      name: newCatName.trim(),
+                      slug,
+                      description: newCatDesc.trim() || undefined,
+                    }),
+                  });
+                  setShowCategoryModal(false);
+                  setNewCatName("");
+                  setNewCatDesc("");
+                  loadData();
+                } catch (err: any) {
+                  alert(err.message || "Failed to create category.");
+                } finally {
+                  setSavingCategory(false);
+                }
+              }}
+              className="space-y-3 text-xs"
+            >
+              <div>
+                <label className="font-bold text-slate-700 block mb-1">Category Name</label>
+                <input
+                  type="text"
+                  required
+                  value={newCatName}
+                  onChange={(e) => setNewCatName(e.target.value)}
+                  placeholder="e.g. School Stationery & Books"
+                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg font-semibold"
+                />
+              </div>
+              <div>
+                <label className="font-bold text-slate-700 block mb-1">Description</label>
+                <input
+                  type="text"
+                  value={newCatDesc}
+                  onChange={(e) => setNewCatDesc(e.target.value)}
+                  placeholder="Optional description..."
+                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg"
+                />
+              </div>
+              <div className="flex gap-2 pt-2">
+                <button
+                  type="submit"
+                  disabled={savingCategory}
+                  className="flex-1 py-2.5 bg-navy-950 text-gold-400 font-bold rounded-xl hover:bg-navy-900 transition"
+                >
+                  {savingCategory ? "Saving..." : "Create Category"}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowCategoryModal(false)}
+                  className="px-4 py-2.5 bg-slate-100 text-slate-700 font-bold rounded-xl"
+                >
+                  Cancel
                 </button>
               </div>
             </form>
