@@ -3,32 +3,38 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { 
-  LayoutDashboard, 
-  Package, 
-  ShoppingCart, 
-  Boxes, 
-  TrendingUp, 
-  BarChart3, 
-  ShoppingBag, 
-  Users, 
-  Truck, 
-  Receipt, 
-  CalendarCheck, 
-  RotateCcw, 
-  Barcode, 
-  Settings, 
-  ShieldCheck, 
+import {
+  Barcode,
+  BarChart3,
+  Boxes,
+  CalendarCheck,
+  ChevronLeft,
+  ChevronRight,
+  ExternalLink,
+  LayoutDashboard,
   LogOut,
-  ChevronRight
+  Menu,
+  MonitorCheck,
+  Package,
+  Receipt,
+  RotateCcw,
+  Settings,
+  ShieldCheck,
+  ShoppingBag,
+  ShoppingCart,
+  TrendingUp,
+  Truck,
+  Users,
+  X,
 } from "lucide-react";
 import { getCurrentUser, logout } from "@/lib/api";
 import BrandLogo from "@/components/BrandLogo";
 
 const NAV_ITEMS = [
   { label: "Dashboard", href: "/admin", icon: LayoutDashboard },
-  { label: "Products Catalog", href: "/admin/products", icon: Package },
   { label: "Sales / POS Cashier", href: "/admin/pos", icon: ShoppingCart },
+  { label: "Shop Monitor Setup", href: "/admin/shop-monitor", icon: MonitorCheck },
+  { label: "Products Catalog", href: "/admin/products", icon: Package },
   { label: "Inventory Stock", href: "/admin/inventory", icon: Boxes },
   { label: "Stock Prediction", href: "/admin/stock-prediction", icon: TrendingUp },
   { label: "Product Analytics", href: "/admin/analytics", icon: BarChart3 },
@@ -47,6 +53,8 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   const pathname = usePathname();
   const router = useRouter();
   const [user, setUser] = useState<any>(null);
+  const [collapsed, setCollapsed] = useState(false);
+  const [mobileOpen, setMobileOpen] = useState(false);
 
   useEffect(() => {
     const curr = getCurrentUser();
@@ -68,20 +76,70 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
   return (
     <div className="min-h-screen bg-slate-50 flex flex-col md:flex-row">
-      
+      {/* Mobile Top Bar */}
+      <div className="no-print md:hidden bg-navy-950 text-white px-4 py-3 flex items-center justify-between border-b border-navy-800 sticky top-0 z-40">
+        <BrandLogo size="xs" lightText={true} />
+        <div className="flex items-center space-x-2">
+          <Link
+            href="/admin/pos"
+            className="px-2.5 py-1.5 bg-gold-500 text-navy-950 rounded-lg text-[11px] font-black"
+          >
+            POS
+          </Link>
+          <button
+            type="button"
+            onClick={() => setMobileOpen(!mobileOpen)}
+            className="p-2 rounded-lg bg-navy-900 border border-navy-800 text-slate-300"
+          >
+            {mobileOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+          </button>
+        </div>
+      </div>
+
       {/* Admin Sidebar */}
-      <aside className="w-full md:w-64 bg-navy-950 text-slate-300 border-r border-navy-800 flex flex-col justify-between shrink-0">
-        <div>
-          {/* Brand Tag */}
-          <div className="p-5 border-b border-navy-800">
-            <BrandLogo size="sm" lightText={true} />
-            <div className="mt-2 text-[10px] text-gold-400 font-semibold tracking-wider uppercase">
-              Smart Retail & Factory POS
-            </div>
+      <aside
+        className={`no-print ${
+          mobileOpen ? "fixed inset-0 z-50 flex" : "hidden md:flex"
+        } ${
+          collapsed ? "md:w-20" : "md:w-64"
+        } bg-navy-950 text-slate-300 border-r border-navy-800 flex-col justify-between shrink-0 transition-all duration-200`}
+      >
+        <div className="flex flex-col min-h-0 flex-1">
+          {/* Brand Tag & Collapse Button */}
+          <div className="p-4 border-b border-navy-800 flex items-center justify-between">
+            {!collapsed ? (
+              <div>
+                <BrandLogo size="sm" lightText={true} />
+                <div className="mt-2 text-[10px] text-gold-400 font-semibold tracking-wider uppercase">
+                  Smart Retail &amp; Factory POS
+                </div>
+              </div>
+            ) : (
+              <div className="mx-auto">
+                <BrandLogo size="xs" showText={false} lightText={true} />
+              </div>
+            )}
+
+            <button
+              type="button"
+              onClick={() => setCollapsed(!collapsed)}
+              title={collapsed ? "Expand Sidebar" : "Collapse Sidebar (Wide POS Mode)"}
+              className="hidden md:flex p-1.5 rounded-lg bg-navy-900 hover:bg-navy-800 text-slate-400 hover:text-gold-400 border border-navy-800 transition"
+            >
+              {collapsed ? <ChevronRight className="w-4 h-4" /> : <ChevronLeft className="w-4 h-4" />}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setMobileOpen(false)}
+              className="md:hidden p-1.5 rounded-lg bg-navy-900 text-slate-300"
+            >
+              <X className="w-4 h-4" />
+            </button>
           </div>
 
           {/* Navigation Links */}
-          <div className="p-3 space-y-1 text-xs font-medium max-h-[calc(100vh-170px)] overflow-y-auto">
+          <div className="p-3 space-y-1 text-xs font-medium flex-1 overflow-y-auto">
             {visibleNavItems.map((item) => {
               const Icon = item.icon;
               const isActive = pathname === item.href;
@@ -89,15 +147,19 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                 <Link
                   key={item.href}
                   href={item.href}
-                  className={`flex items-center space-x-2.5 px-3 py-2 rounded-lg transition-colors ${
+                  onClick={() => setMobileOpen(false)}
+                  title={collapsed ? item.label : undefined}
+                  className={`flex items-center ${
+                    collapsed ? "justify-center px-2" : "space-x-2.5 px-3"
+                  } py-2 rounded-lg transition-colors ${
                     isActive
                       ? "bg-navy-900 text-gold-400 border border-gold-400/30 font-bold shadow-sm"
                       : "text-slate-400 hover:text-white hover:bg-navy-900/60"
                   }`}
                 >
                   <Icon className={`w-4 h-4 shrink-0 ${isActive ? "text-gold-400" : "text-slate-400"}`} />
-                  <span className="truncate">{item.label}</span>
-                  {item.chiefOnly && (
+                  {!collapsed && <span className="truncate">{item.label}</span>}
+                  {!collapsed && item.chiefOnly && (
                     <span className="ml-auto text-[9px] px-1 py-0.2 rounded bg-gold-400/20 text-gold-300 font-extrabold border border-gold-400/30">
                       CHIEF
                     </span>
@@ -105,40 +167,54 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                 </Link>
               );
             })}
+
+            {!collapsed && (
+              <div className="pt-3 mt-3 border-t border-navy-800/80">
+                <a
+                  href="/pos-display"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="flex items-center justify-between px-3 py-2 rounded-lg bg-navy-900/60 hover:bg-navy-800 text-gold-300 border border-gold-400/20 transition"
+                >
+                  <span className="text-[11px] font-bold">Customer Monitor</span>
+                  <ExternalLink className="w-3.5 h-3.5" />
+                </a>
+              </div>
+            )}
           </div>
         </div>
 
         {/* User Card & Logout */}
-        <div className="p-4 border-t border-navy-800 bg-navy-900/50 space-y-3">
-          <div className="flex items-center space-x-3">
-            <div className="w-8 h-8 rounded-full bg-gold-400 text-navy-950 font-bold flex items-center justify-center text-xs">
+        <div className="p-3.5 border-t border-navy-800 bg-navy-900/50 space-y-3">
+          <div className={`flex items-center ${collapsed ? "justify-center" : "space-x-3"}`}>
+            <div className="w-8 h-8 rounded-full bg-gold-400 text-navy-950 font-bold flex items-center justify-center text-xs shrink-0">
               {user?.full_name?.charAt(0) || "A"}
             </div>
-            <div className="overflow-hidden">
-              <p className="text-xs font-bold text-white truncate">{user?.full_name || "Admin"}</p>
-              <p className="text-[10px] text-slate-400 truncate">{user?.email || "admin@biglook.lk"}</p>
-            </div>
+            {!collapsed && (
+              <div className="overflow-hidden">
+                <p className="text-xs font-bold text-white truncate">{user?.full_name || "Admin"}</p>
+                <p className="text-[10px] text-slate-400 truncate">{user?.email || "admin@biglook.lk"}</p>
+              </div>
+            )}
           </div>
           <button
             onClick={() => {
               logout();
               router.push("/login");
             }}
+            title="Sign Out"
             className="w-full flex items-center justify-center space-x-2 py-1.5 px-3 bg-navy-800 hover:bg-navy-700 text-slate-300 hover:text-white rounded text-xs transition"
           >
-            <LogOut className="w-3.5 h-3.5" />
-            <span>Sign Out</span>
+            <LogOut className="w-3.5 h-3.5 shrink-0" />
+            {!collapsed && <span>Sign Out</span>}
           </button>
         </div>
       </aside>
 
       {/* Main Content Area */}
-      <main className="flex-1 p-4 md:p-8 overflow-y-auto">
-        <div className="max-w-7xl mx-auto">
-          {children}
-        </div>
+      <main className="flex-1 p-4 md:p-6 lg:p-8 overflow-y-auto min-w-0">
+        <div className="max-w-7xl mx-auto">{children}</div>
       </main>
-
     </div>
   );
 }
