@@ -508,3 +508,128 @@ def test_pos_sale_blocks_out_of_stock(db, admin_user, sample_setup):
         )
     assert exc.value.status_code == 400
     assert "insufficient stock" in exc.value.detail.lower()
+
+
+# =====================================================================
+# PART 8.F — CUSTOMER BILLING (EMAIL + WHATSAPP + PRINT) & NOTIFICATIONS
+# =====================================================================
+
+def test_bill_generation_and_sri_lanka_whatsapp_normalization(db, admin_user, sample_setup):
+    """Verifies BillService generates itemized financials and normalizes +94 WhatsApp links."""
+    from backend.app.services.bill_service import BillService, normalize_sri_lanka_phone
+    from backend.app.services.order_service import OrderService
+
+    assert normalize_sri_lanka_phone("0771234567") == "94771234567"
+    assert normalize_sri_lanka_phone("+94 77 987 6543") == "94779876543"
+    assert normalize_sri_lanka_phone("712345678") == "94712345678"
+
+    p1 = sample_setup["product1"]
+    wh = sample_setup["warehouse"]
+    cust = sample_setup["customer"]
+
+    order = OrderService.create_pos_sale(
+        db=db,
+        items_data=[{"product_id": p1.id, "quantity": 2, "unit_price": Decimal("250.00")}],
+        cashier_user_id=admin_user.id,
+        customer_id=cust.id,
+        warehouse_id=wh.id,
+        payment_method="CASH",
+        discount=Decimal("25.00"),
+    )
+
+    bill = BillService.build_order_bill(db, order)
+    assert bill["order_number"] == order.order_number
+    assert bill["financials"]["subtotal"] == 500.0
+    assert bill["financials"]["discount"] == 25.0
+    assert bill["financials"]["total_amount"] == 475.0
+    assert "BIG LOOK" in bill["whatsapp_message"]
+    assert "475.00" in bill["whatsapp_message"]
+    assert "https://wa.me/" in bill["whatsapp_link"]
+
+
+def test_send_order_bill_email_and_whatsapp_endpoints(db, admin_user, sample_setup):
+    """Tests sending itemized customer bill via Email and generating WhatsApp dispatch payload."""
+    from backend.app.api.orders import (
+        SendBillEmailRequest,
+        SendBillWhatsAppRequest,
+        send_order_bill_email,
+        send_order_bill_whatsapp,
+    )
+    from backend.app.services.email_service import DEV_SENT_EMAILS
+    from backend.app.services.order_service import OrderService
+
+    p1 = sample_setup["product1"]
+    wh = sample_setup["warehouse"]
+    cust = sample_setup["customer"]
+
+    order = OrderService.create_pos_sale(
+        db=db,
+        items_data=[{"product_id": p1.id, "quantity": 1, "unit_price": Decimal("250.00")}],
+        cashier_user_id=admin_user.id,
+        customer_id=cust.id,
+        warehouse_id=wh.id,
+        payment_method="CASH",
+    )
+
+    before_count = len(DEV_SENT_EMAILS)
+    email_res = send_order_bill_email(
+        id=order.id,
+        data=SendBillEmailRequest(email="buyer.bill@example.com"),
+        db=db,
+        current_user=admin_user,
+    )
+    assert email_res["status"] == "SUCCESS"
+    assert email_res["recipient_email"] == "buyer.bill@example.com"
+    assert len(DEV_SENT_EMAILS) == before_count + 1
+    assert "250.00" in DEV_SENT_EMAILS[-1]["html"]
+
+    wa_res = send_order_bill_whatsapp(
+        id=order.id,
+        data=SendBillWhatsAppRequest(phone="0775551234"),
+        db=db,
+        current_user=admin_user,
+    )
+    assert wa_res["status"] == "SUCCESS"
+    assert wa_res["whatsapp_phone"] == "94775551234"
+    assert wa_res["whatsapp_link"].startswith("https://wa.me/94775551234?text=")
+
+
+def test_notifications_and_warehouse_stock_adjustments(db, admin_user, sample_setup):
+    """Tests Notifications aggregation + mark read and Warehouse stock adjustments + CSV exports."""
+    from backend.app.api.notifications import get_notifications_and_alerts, mark_all_notifications_read
+    from backend.app.api.orders import export_orders_csv
+    from backend.app.api.products import export_products_csv
+    from backend.app.api.warehouses import (
+        StockAdjustmentRequest,
+        adjust_product_stock,
+        list_inventory_transactions,
+    )
+
+    wh = sample_setup["warehouse"]
+    p1 = sample_setup["product1"]
+
+    adj = adjust_product_stock(
+        data=StockAdjustmentRequest(
+            warehouse_id=wh.id,
+            product_id=p1.id,
+            adjustment_type="ADD",
+            quantity=10,
+            reason="Cycle count audit surplus",
+        ),
+        db=db,
+        user=admin_user,
+    )
+    assert adj["status"] == "SUCCESS"
+
+    txs = list_inventory_transactions(limit=20, db=db)
+    assert any(t["transaction_type"] == "ADJUSTMENT_IN" for t in txs)
+
+    notif_res = get_notifications_and_alerts(limit=20, db=db, current_user=admin_user)
+    assert "notifications" in notif_res
+    assert "live_alerts" in notif_res
+    mark_all_notifications_read(db=db, current_user=admin_user)
+
+    orders_csv = export_orders_csv(db=db, current_user=admin_user).body.decode("utf-8")
+    assert "Order #" in orders_csv
+    prods_csv = export_products_csv(db=db).body.decode("utf-8")
+    assert "SKU" in prods_csv
