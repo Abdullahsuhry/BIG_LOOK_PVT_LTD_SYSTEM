@@ -64,3 +64,4 @@ To make the shop counter monitor open automatically every morning when the PC po
 
 - **100% Offline Capable:** The FastAPI backend, SQLite database (`big_look.db`), POS checkout, barcode lookup, daily closing summary, and receipt printing all run locally without needing internet access.
 - **Supervisor Mobile/Tablet Access:** Any phone or tablet connected to the same shop Wi-Fi router can open `http://<SHOP-PC-IP>:3000/admin` (find IP with `ipconfig`) to check live sales, expenses, and stock prediction alerts.
+- **Customer Digital Billing (Email & WhatsApp) + Offline Printing:** See [ONLINE_BILLING_GUIDE.md](./ONLINE_BILLING_GUIDE.md) for sending itemized bills from `/admin/orders` and `/admin/pos`.
