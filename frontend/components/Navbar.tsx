@@ -2,13 +2,13 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { usePathname } from "next/navigation";
 import {
   Building2,
   ShoppingCart,
   User,
   ShieldCheck,
-  Layers,
-  Truck,
+  MonitorCheck,
   Menu,
   X,
   LogOut
@@ -17,12 +17,13 @@ import { getCurrentUser, logout } from "@/lib/api";
 import BrandLogo from "@/components/BrandLogo";
 
 export default function Navbar() {
+  const pathname = usePathname();
   const [user, setUser] = useState<any>(null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   useEffect(() => {
     setUser(getCurrentUser());
-  }, []);
+  }, [pathname]);
 
   const isStaff = user?.is_superuser || user?.roles?.some((r: any) =>
     ["Super Admin", "Admin", "Production Manager", "Product Manager", "Inventory Manager", "Sales Manager", "Warehouse Manager", "Finance Manager", "Delivery Manager"].includes(r.name)
@@ -54,13 +55,22 @@ export default function Navbar() {
             </Link>
 
             {isStaff && (
-              <Link
-                href="/admin"
-                className="flex items-center space-x-1.5 px-3 py-1.5 rounded-lg bg-navy-800 text-gold-400 border border-gold-400/30 hover:bg-navy-700 transition-colors font-semibold"
-              >
-                <ShieldCheck className="w-4 h-4 text-gold-400" />
-                <span>Admin Hub</span>
-              </Link>
+              <div className="flex items-center space-x-2">
+                <Link
+                  href="/admin"
+                  className="flex items-center space-x-1.5 px-3 py-1.5 rounded-lg bg-navy-800 text-gold-400 border border-gold-400/30 hover:bg-navy-700 transition-colors font-semibold"
+                >
+                  <ShieldCheck className="w-4 h-4 text-gold-400" />
+                  <span>Admin Hub</span>
+                </Link>
+                <Link
+                  href="/admin/pos"
+                  className="flex items-center space-x-1.5 px-3 py-1.5 rounded-lg bg-gold-500 text-navy-950 hover:bg-gold-400 transition-colors font-extrabold"
+                >
+                  <MonitorCheck className="w-4 h-4" />
+                  <span>POS Counter</span>
+                </Link>
+              </div>
             )}
             {user && !isStaff && user?.roles?.some((r: any) => r.name === "Dealer") && (
               <Link
