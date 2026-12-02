@@ -590,6 +590,106 @@ class EmailService:
         """
         return self._send_email(to_customer_email, subject, html_body)
 
+    def send_order_bill_email(self, to_email: str, bill: Dict[str, Any]) -> bool:
+        """
+        Sends a full itemized digital Bill / Tax Invoice email to a customer or dealer.
+        """
+        fin = bill["financials"]
+        cust = bill["customer"]
+        comp = bill["company"]
+        order_number = bill["order_number"]
+        invoice_number = bill["invoice_number"]
+        subject = f"Digital Bill & Invoice #{invoice_number} (Order #{order_number}) - {comp['name']}"
+
+        rows_html = ""
+        for it in bill["items"]:
+            rows_html += f"""
+            <tr style="border-bottom: 1px solid #f1f5f9;">
+                <td style="padding: 9px 10px; color: #0f172a; font-weight: 600;">
+                    {it['product_name']}<br/>
+                    <span style="font-size: 11px; color: #64748b; font-family: monospace;">{it['sku']}</span>
+                </td>
+                <td style="padding: 9px 10px; text-align: center; color: #334155;">{it['quantity']}</td>
+                <td style="padding: 9px 10px; text-align: right; color: #334155;">Rs. {it['unit_price']:,.2f}</td>
+                <td style="padding: 9px 10px; text-align: right; color: #0f172a; font-weight: bold;">Rs. {it['total_price']:,.2f}</td>
+            </tr>
+            """
+
+        discount_row = (
+            f'<tr><td style="padding: 4px 0; color: #059669;">Discount:</td><td style="padding: 4px 0; text-align: right; color: #059669;">- Rs. {fin["discount"]:,.2f}</td></tr>'
+            if fin["discount"] > 0 else ""
+        )
+        tax_row = (
+            f'<tr><td style="padding: 4px 0; color: #64748b;">VAT / Tax:</td><td style="padding: 4px 0; text-align: right;">Rs. {fin["tax_amount"]:,.2f}</td></tr>'
+            if fin["tax_amount"] > 0 else ""
+        )
+        delivery_row = (
+            f'<tr><td style="padding: 4px 0; color: #64748b;">Delivery Fee:</td><td style="padding: 4px 0; text-align: right;">Rs. {fin["delivery_fee"]:,.2f}</td></tr>'
+            if fin["delivery_fee"] > 0 else ""
+        )
+
+        paid_badge_bg = "#047857" if bill["payment_status"] == "PAID" else "#b91c1c"
+        html_body = f"""
+        <div style="font-family: Arial, sans-serif; max-width: 660px; margin: auto; padding: 22px; border: 1px solid #e2e8f0; border-radius: 10px; background: #ffffff;">
+            <div style="background-color: #0b1a30; padding: 20px; border-radius: 8px; display: flex; justify-content: space-between; align-items: center;">
+                <div>
+                    <h1 style="color: #d4af37; margin: 0; font-size: 22px; letter-spacing: 1px;">{comp['name']}</h1>
+                    <p style="color: #cbd5e1; margin: 4px 0 0 0; font-size: 11px;">{comp['address']} &bull; VAT: {comp['vat_reg']}</p>
+                </div>
+            </div>
+
+            <div style="padding: 18px 0; border-bottom: 1px solid #e2e8f0; display: flex; justify-content: space-between;">
+                <div style="font-size: 13px; color: #334155;">
+                    <p style="margin: 0 0 4px 0; font-size: 11px; text-transform: uppercase; color: #64748b; font-weight: bold;">Billed To</p>
+                    <p style="margin: 0; font-weight: bold; color: #0f172a;">{cust['name']}</p>
+                    <p style="margin: 2px 0;">{cust.get('address') or ''}</p>
+                    <p style="margin: 2px 0;">{cust.get('phone') or ''} &bull; {to_email}</p>
+                </div>
+                <div style="text-align: right; font-size: 13px;">
+                    <p style="margin: 0; font-weight: bold; color: #0b1a30; font-size: 15px;">{invoice_number}</p>
+                    <p style="margin: 2px 0; color: #64748b;">Order: #{order_number}</p>
+                    <span style="display: inline-block; margin-top: 6px; padding: 3px 10px; border-radius: 12px; background: {paid_badge_bg}; color: #ffffff; font-size: 11px; font-weight: bold;">
+                        {bill['payment_status']}
+                    </span>
+                </div>
+            </div>
+
+            <table style="width: 100%; border-collapse: collapse; margin-top: 16px; font-size: 13px;">
+                <thead>
+                    <tr style="background: #f8fafc; border-bottom: 2px solid #cbd5e1; color: #475569; text-align: left;">
+                        <th style="padding: 10px;">Item Description</th>
+                        <th style="padding: 10px; text-align: center;">Qty</th>
+                        <th style="padding: 10px; text-align: right;">Unit Price</th>
+                        <th style="padding: 10px; text-align: right;">Line Total</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {rows_html}
+                </tbody>
+            </table>
+
+            <div style="margin-top: 18px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 14px;">
+                <table style="width: 100%; font-size: 13px; border-collapse: collapse;">
+                    <tr><td style="padding: 4px 0; color: #64748b;">Subtotal:</td><td style="padding: 4px 0; text-align: right;">Rs. {fin['subtotal']:,.2f}</td></tr>
+                    {discount_row}
+                    {tax_row}
+                    {delivery_row}
+                    <tr style="border-top: 1px solid #cbd5e1;">
+                        <td style="padding: 8px 0 4px 0; font-weight: bold; font-size: 15px; color: #0b1a30;">Net Total (LKR):</td>
+                        <td style="padding: 8px 0 4px 0; text-align: right; font-weight: bold; font-size: 16px; color: #0b1a30;">Rs. {fin['total_amount']:,.2f}</td>
+                    </tr>
+                    <tr><td style="padding: 3px 0; color: #047857;">Amount Paid:</td><td style="padding: 3px 0; text-align: right; color: #047857; font-weight: bold;">Rs. {fin['amount_paid']:,.2f}</td></tr>
+                    <tr><td style="padding: 3px 0; color: #b91c1c;">Balance Due:</td><td style="padding: 3px 0; text-align: right; color: #b91c1c; font-weight: bold;">Rs. {fin['balance_due']:,.2f}</td></tr>
+                </table>
+            </div>
+
+            <div style="border-top: 1px solid #eeeeee; margin-top: 20px; padding-top: 12px; text-align: center; color: #94a3b8; font-size: 11px;">
+                Thank you for shopping with {comp['name']} &bull; Support: {comp['phone']}
+            </div>
+        </div>
+        """
+        return self._send_email(to_email, subject, html_body, text_body=bill.get("whatsapp_message"))
+
 
 email_service = EmailService()
 
