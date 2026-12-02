@@ -43,6 +43,10 @@ class Settings(BaseSettings):
     EMAILS_FROM_NAME: str = os.getenv("EMAILS_FROM_NAME", "BIG LOOK PVT LTD")
     DEV_EMAIL_CAPTURE: bool = True  # Logs emails locally when SMTP is unavailable
 
+    # Optional WhatsApp Business Cloud API Credentials (fallback to wa.me click-to-send when unset)
+    WHATSAPP_PHONE_NUMBER_ID: Optional[str] = os.getenv("WHATSAPP_PHONE_NUMBER_ID", None)
+    WHATSAPP_ACCESS_TOKEN: Optional[str] = os.getenv("WHATSAPP_ACCESS_TOKEN", None)
+
     # AI Business Assistant Settings
     AI_PROVIDER: str = os.getenv("AI_PROVIDER", "mock")  # 'openai', 'gemini', 'mock'
     AI_API_KEY: Optional[str] = os.getenv("AI_API_KEY", None)
