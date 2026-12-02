@@ -27,6 +27,7 @@ import {
 } from "lucide-react";
 import { apiRequest, getCurrentUser } from "@/lib/api";
 import BrandLogo from "@/components/BrandLogo";
+import OrderBillModal from "@/components/OrderBillModal";
 
 const SRI_LANKA_DISTRICTS = [
   "Colombo", "Gampaha", "Kalutara", "Kandy", "Matale", "Nuwara Eliya",
@@ -591,90 +592,12 @@ export default function CustomerAccountPage() {
 
       </div>
 
-      {/* MODAL: VIEW PRINTABLE INVOICE / RECEIPT */}
+      {/* MODAL: VIEW PRINTABLE & DIGITAL BILL / INVOICE */}
       {selectedInvoiceOrder && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-2xl w-full p-8 shadow-2xl space-y-6 max-h-[90vh] overflow-y-auto">
-            {/* Modal Header */}
-            <div className="flex items-center justify-between border-b border-slate-100 pb-4">
-              <BrandLogo size="sm" lightText={false} />
-              <div className="flex items-center space-x-2">
-                <button
-                  onClick={() => window.print()}
-                  className="px-3 py-1.5 rounded-md bg-slate-100 hover:bg-slate-200 text-navy-950 font-bold text-xs flex items-center space-x-1"
-                >
-                  <Printer className="w-3.5 h-3.5" />
-                  <span>Print Receipt</span>
-                </button>
-                <button
-                  onClick={() => setSelectedInvoiceOrder(null)}
-                  className="p-1.5 rounded-md text-slate-400 hover:text-slate-800"
-                >
-                  <X className="w-5 h-5" />
-                </button>
-              </div>
-            </div>
-
-            {/* Invoice Meta */}
-            <div className="grid grid-cols-2 gap-4 text-xs">
-              <div>
-                <p className="text-slate-400 uppercase tracking-wider font-semibold text-[10px]">Tax Invoice / Commercial Receipt</p>
-                <p className="text-base font-black text-navy-950">INV-{selectedInvoiceOrder.order_number}</p>
-                <p className="text-slate-500">Date: {new Date(selectedInvoiceOrder.created_at).toLocaleDateString()}</p>
-                <p className="text-slate-500">Status: <strong className="text-navy-950">{selectedInvoiceOrder.order_status}</strong></p>
-              </div>
-              <div className="text-right">
-                <p className="text-slate-400 uppercase tracking-wider font-semibold text-[10px]">Issued By</p>
-                <p className="font-extrabold text-navy-950">BIG LOOK PVT LTD</p>
-                <p className="text-slate-500">124 Industrial Zone, Biyagama</p>
-                <p className="text-slate-500">VAT Reg: LK-928172630</p>
-              </div>
-            </div>
-
-            {/* Bill To */}
-            <div className="bg-slate-50 p-3.5 rounded-xl border border-slate-200 text-xs text-slate-600">
-              <p className="font-bold text-navy-950 mb-0.5">Billed & Shipped To:</p>
-              <p className="font-semibold">{currentUser?.full_name}</p>
-              <p>{currentUser?.email} &bull; {currentUser?.phone}</p>
-            </div>
-
-            {/* Items Table */}
-            <div className="border border-slate-200 rounded-xl overflow-hidden">
-              <table className="w-full text-xs text-left">
-                <thead className="bg-slate-100 text-slate-600 font-bold border-b border-slate-200">
-                  <tr>
-                    <th className="py-2.5 px-3">Description</th>
-                    <th className="py-2.5 px-3 text-center">Qty</th>
-                    <th className="py-2.5 px-3 text-right">Unit Price</th>
-                    <th className="py-2.5 px-3 text-right">Total</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {selectedInvoiceOrder.items?.map((it: any) => (
-                    <tr key={it.id}>
-                      <td className="py-2.5 px-3 font-semibold text-navy-950">
-                        {it.product?.name || `Product #${it.product_id}`}
-                      </td>
-                      <td className="py-2.5 px-3 text-center">{it.quantity}</td>
-                      <td className="py-2.5 px-3 text-right">LKR {parseFloat(it.unit_price).toLocaleString()}</td>
-                      <td className="py-2.5 px-3 text-right font-bold text-navy-950">
-                        LKR {(parseFloat(it.unit_price) * it.quantity).toLocaleString()}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-
-            {/* Grand Total */}
-            <div className="border-t border-slate-200 pt-4 flex justify-between items-center text-sm">
-              <span className="font-bold text-slate-600">Invoice Total Due (LKR):</span>
-              <span className="text-xl font-black text-navy-950">
-                LKR {parseFloat(selectedInvoiceOrder.total_amount).toLocaleString()}
-              </span>
-            </div>
-          </div>
-        </div>
+        <OrderBillModal
+          orderId={selectedInvoiceOrder.id}
+          onClose={() => setSelectedInvoiceOrder(null)}
+        />
       )}
 
       {/* MODAL: ADD DELIVERY ADDRESS */}
