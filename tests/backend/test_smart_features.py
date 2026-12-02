@@ -423,3 +423,88 @@ def test_daily_summary_weekly_range(db):
     range_res = get_summary_range(start_date=s_date, end_date=e_date, db=db)
     assert "aggregated" in range_res
     assert "daily_breakdown" in range_res
+
+
+# =====================================================================
+# PART 8.E — DIRECT POS TERMINAL SALE TESTS
+# =====================================================================
+
+def test_pos_sale_cash_with_discount_and_stock_deduction(db, admin_user, sample_setup):
+    """Tests direct POS cash sale deducts available/on-hand stock and calculates discount + unit cost."""
+    from backend.app.services.order_service import OrderService
+
+    p1 = sample_setup["product1"]
+    wh = sample_setup["warehouse"]
+    cust = sample_setup["customer"]
+
+    inv_before = db.query(InventoryItem).filter(
+        InventoryItem.warehouse_id == wh.id, InventoryItem.product_id == p1.id
+    ).first().quantity_available
+
+    order = OrderService.create_pos_sale(
+        db=db,
+        items_data=[{"product_id": p1.id, "quantity": 2, "unit_price": Decimal("250.00")}],
+        cashier_user_id=admin_user.id,
+        customer_id=cust.id,
+        warehouse_id=wh.id,
+        payment_method="CASH",
+        discount=Decimal("50.00"),
+    )
+
+    assert order.order_number.startswith("POS-")
+    assert order.order_status == "DELIVERED"
+    assert order.payment_status == "PAID"
+    assert order.subtotal == Decimal("500.00")
+    assert order.discount == Decimal("50.00")
+    assert order.total_amount == Decimal("450.00")
+    assert order.items[0].unit_cost == p1.cost_price
+
+    inv_after = db.query(InventoryItem).filter(
+        InventoryItem.warehouse_id == wh.id, InventoryItem.product_id == p1.id
+    ).first().quantity_available
+    assert inv_after == inv_before - 2
+
+
+def test_pos_sale_credit_updates_customer_balance(db, admin_user, sample_setup):
+    """Tests POS credit sale increases customer outstanding balance and creates unpaid invoice."""
+    from backend.app.services.order_service import OrderService
+
+    p1 = sample_setup["product1"]
+    wh = sample_setup["warehouse"]
+    cust = sample_setup["customer"]
+    bal_before = cust.outstanding_balance
+
+    order = OrderService.create_pos_sale(
+        db=db,
+        items_data=[{"product_id": p1.id, "quantity": 1, "unit_price": Decimal("250.00")}],
+        cashier_user_id=admin_user.id,
+        customer_id=cust.id,
+        warehouse_id=wh.id,
+        payment_method="CREDIT",
+        discount=Decimal("0.00"),
+    )
+
+    db.refresh(cust)
+    assert order.payment_status == "UNPAID"
+    assert cust.outstanding_balance == bal_before + Decimal("250.00")
+
+
+def test_pos_sale_blocks_out_of_stock(db, admin_user, sample_setup):
+    """Tests POS checkout rejects orders exceeding available stock."""
+    from backend.app.services.order_service import OrderService
+
+    p2 = sample_setup["product2"]  # Zero stock
+    wh = sample_setup["warehouse"]
+    cust = sample_setup["customer"]
+
+    with pytest.raises(HTTPException) as exc:
+        OrderService.create_pos_sale(
+            db=db,
+            items_data=[{"product_id": p2.id, "quantity": 1}],
+            cashier_user_id=admin_user.id,
+            customer_id=cust.id,
+            warehouse_id=wh.id,
+            payment_method="CASH",
+        )
+    assert exc.value.status_code == 400
+    assert "insufficient stock" in exc.value.detail.lower()
