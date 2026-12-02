@@ -1,10 +1,12 @@
+import csv
+import io
 import os
 import random
 import shutil
 import uuid
 from decimal import Decimal
 from typing import List, Optional
-from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile, status
+from fastapi import APIRouter, Depends, File, HTTPException, Query, Response, UploadFile, status
 from sqlalchemy import or_
 from sqlalchemy.orm import Session
 
@@ -199,6 +201,41 @@ def assign_product_barcode(
     product.barcode = new_barcode
     db.commit()
     return {"status": "SUCCESS", "product_id": product.id, "barcode": product.barcode}
+
+
+@router.get("/export")
+def export_products_csv(db: Session = Depends(get_db)):
+    """Exports active product catalog, pricing tiers, barcodes, and stock levels as CSV."""
+    products_list = db.query(Product).filter(Product.is_active == True).order_by(Product.id.asc()).all()
+
+    output = io.StringIO()
+    writer = csv.writer(output)
+    writer.writerow([
+        "ID", "SKU", "Barcode", "Product Name", "Category",
+        "Cost Price (LKR)", "Wholesale Price (LKR)", "Retail Price (LKR)",
+        "Available Stock", "Min Stock Alert"
+    ])
+    for p in products_list:
+        avail = sum(inv.quantity_available for inv in p.inventory_records)
+        writer.writerow([
+            p.id,
+            p.sku,
+            p.barcode or "",
+            p.name,
+            p.category.name if p.category else "General",
+            f"{float(p.cost_price or 0):.2f}",
+            f"{float(p.wholesale_price or 0):.2f}",
+            f"{float(p.retail_price or 0):.2f}",
+            avail,
+            p.min_stock_alert,
+        ])
+
+    output.seek(0)
+    return Response(
+        content=output.getvalue(),
+        media_type="text/csv",
+        headers={"Content-Disposition": "attachment; filename=biglook_products_catalog.csv"},
+    )
 
 
 @router.get("/{id}", response_model=ProductOut)

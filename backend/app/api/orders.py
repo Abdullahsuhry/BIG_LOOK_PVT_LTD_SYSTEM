@@ -229,6 +229,55 @@ def list_orders(
     return query.order_by(Order.id.desc()).offset(skip).limit(limit).all()
 
 
+@router.get("/export")
+def export_orders_csv(
+    status: Optional[str] = None,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_permission("orders:view"))
+):
+    """Exports customer orders & POS receipts as a downloadable CSV report."""
+    query = db.query(Order)
+    if status:
+        query = query.filter(Order.order_status == status)
+    orders_list = query.order_by(Order.id.desc()).limit(1000).all()
+
+    output = io.StringIO()
+    writer = csv.writer(output)
+    writer.writerow([
+        "Order #", "Date", "Customer", "Email", "Type", "Status",
+        "Payment Status", "Payment Method", "Subtotal (LKR)", "Discount (LKR)",
+        "Tax (LKR)", "Delivery (LKR)", "Net Total (LKR)"
+    ])
+    for o in orders_list:
+        cust_name = (
+            (o.customer.business_name if o.customer and o.customer.business_name else None)
+            or (o.customer.user.full_name if o.customer and o.customer.user else "Walk-in")
+        )
+        cust_email = o.customer.user.email if o.customer and o.customer.user else ""
+        writer.writerow([
+            o.order_number,
+            o.created_at.strftime("%Y-%m-%d %H:%M") if o.created_at else "",
+            cust_name,
+            cust_email,
+            o.order_type,
+            o.order_status,
+            o.payment_status,
+            o.payment_method,
+            f"{float(o.subtotal or 0):.2f}",
+            f"{float(o.discount or 0):.2f}",
+            f"{float(o.tax_amount or 0):.2f}",
+            f"{float(o.delivery_fee or 0):.2f}",
+            f"{float(o.total_amount or 0):.2f}",
+        ])
+
+    output.seek(0)
+    return Response(
+        content=output.getvalue(),
+        media_type="text/csv",
+        headers={"Content-Disposition": "attachment; filename=biglook_orders_report.csv"},
+    )
+
+
 @router.get("/{id}", response_model=OrderOut)
 def get_order(
     id: int,
