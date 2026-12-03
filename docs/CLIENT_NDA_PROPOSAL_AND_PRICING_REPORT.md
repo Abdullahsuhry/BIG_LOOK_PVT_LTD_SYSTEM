@@ -64,17 +64,17 @@ Your custom-engineered system spans **Tier 2 to Tier 3 Enterprise ERP** capabili
 
 ---
 
-### 2.3 Recommended Commercial Pricing Packages for Sri Lanka (LKR)
+### 2.3 ApexLanka Tech Studio Pricing Plans (Sri Lanka — LKR)
 
-Select **one pricing model** to present to the client depending on whether they buy a **Shop Deployment License** or **Exclusive Full Source-Code Ownership**:
+To keep enterprise technology affordable for Sri Lankan businesses while rewarding full-scope growth, **ApexLanka Tech Studio** offers three transparent local deployment plans (vs. Rs. 250,000 – 2,000,000+ agency custom builds):
 
-| Package | Recommended Selling Price (LKR) | Best For | What the Client Gets |
+| Plan Tier | Price (LKR) | Requirement Level | Included Modules & Features |
 | :--- | :---: | :--- | :--- |
-| **Package A — Startup Launch / Single-Shop Deployment License** | **Rs. 450,000 – Rs. 650,000** *(One-Time)* | Winning your first SME client quickly while keeping source IP | Full compiled system installed on Shop Main PC + unlimited LAN Cashier Monitors (Windows & Linux), 3 months free bug-fix support, training. *Developer retains reusable source-code IP.* |
-| **Package B — Full Multi-Counter Custom ERP + Branding & Cloud/Backup Setup** *(Recommended)* | **Rs. 850,000 – Rs. 1,250,000** | Standard commercial contract for BIG LOOK (Retail + Factory + Multi-Monitor) | Everything in Package A + multi-counter setup, thermal/barcode hardware configuration, SMTP/WhatsApp setup, staff training, automated backups, and 3-month warranty. |
-| **Package C — Exclusive Source Code Handover + Enterprise SLA** | **Rs. 1,600,000 – Rs. 2,500,000+** | Corporate clients demanding 100% exclusive source repository ownership | Full source repository transfer (upon **100% payment clearance only**), developer documentation, custom branding rights, and 6-month priority support. |
+| **Plan 1 — Normal Requirements** | **Rs. 35,000** *(One-Time)* | Essential Single-Shop POS & Stock | Cashier POS Terminal, USB Barcode Scanner support, 80mm / A4 Receipt Printing, Product Catalog, Basic Inventory & Daily Sales List, 1 Main Shop PC Setup, 1-month bug-fix support. |
+| **Plan 2 — Middle Requirements** *(Recommended)* | **Rs. 60,000** *(One-Time)* | Standard Multi-Counter Shop + Analytics | Everything in Normal Plan + **Dual-Monitor Customer Display**, **Multi-PC LAN Cashier Monitors** (Windows `.bat` & Linux `.sh`), Email & `+94` WhatsApp Billing, Customers/Credit, Suppliers/Purchases, Expenses, Returns, Stock Movements & **Daily Business Summary**, 2-month support. |
+| **Plan 3 — High Requirements** *(Full Enterprise Suite)* | **Rs. 100,000** *(One-Time)* | Complete Factory, Smart AI & ERP Suite | Everything in Middle Plan + **Smart Stock Prediction Dashboard**, **Product Sales & Gross Profit Analytics**, **Factory BOM Manufacturing & Raw Materials**, **Multi-Warehouse Transfers**, B2C Storefront & B2B Dealer Portal, **AI Business Assistant**, GS1 Barcode Labels, RBAC Roles, Database Backup/Restore & 3-month priority support. |
 
-> **Optional Annual Maintenance & Support (AMC / SLA):** **Rs. 12,000 – Rs. 20,000 / month** *or* **Rs. 120,000 – Rs. 180,000 / year** (covers remote troubleshooting, OS/browser updates, minor enhancements, and cloud backup verification after the 90-day warranty).  
+> **Optional Monthly / Annual Support (AMC):** **Rs. 3,000 / month** *or* **Rs. 30,000 / year** (remote troubleshooting, minor updates, and backup checks after warranty).  
 > **Note on Hardware:** Receipt printers (Rs. 18,000–35,000), barcode scanners (Rs. 6,500–15,000), cash drawers (Rs. 11,000–15,000), and counter PCs/monitors are supplied by Client or billed separately at actual cost.
 
 ---
@@ -85,16 +85,21 @@ This section governs the commercial terms between **ApexLanka Tech Studio (`apex
 
 ### 3.1 Agreed Contract Value & Payment Milestones
 
-* **Selected Package:** `[Package A / Package B / Package C]`
-* **Total Contract Price:** **LKR `[Insert Final Amount, e.g., 850,000.00]`** *(In words: Sri Lankan Rupees `[...]` Only)*
+* **Selected Plan:** `[Plan 1 — Normal (Rs. 35,000) / Plan 2 — Middle (Rs. 60,000) / Plan 3 — High (Rs. 100,000)]`
+* **Total Contract Price:** **LKR `[35,000.00 / 60,000.00 / 100,000.00]`** *(In words: Sri Lankan Rupees `[...]` Only)*
 
-| Milestone | Percentage | Amount (LKR) | Trigger / Due Date |
-| :--- | :---: | :---: | :--- |
-| **1st Installment (Advance / Mobilization)** | **50%** | `[e.g., 425,000.00]` | Payable upon signing this Agreement & prior to installation/deployment |
-| **2nd Installment (UAT / Counter Go-Live)** | **30%** | `[e.g., 255,000.00]` | Payable within **7 calendar days** after deployment on Shop Main PC & Cashier Monitors |
-| **3rd Installment (Final Settlement)** | **20%** | `[e.g., 170,000.00]` | Payable within **14 calendar days** of Go-Live / completion of staff handover |
+#### Option A — Standard 3-Step Payment Plan (50% / 30% / 20%)
 
-*(Alternative 2-Part Split if 50% Advance / 50% Final: **50% Upfront** on signing, **50% Final Balance** within 14 days of live deployment.)*
+| Milestone | % | Normal (Rs. 35,000) | Middle (Rs. 60,000) | High (Rs. 100,000) | Trigger / Due Date |
+| :--- | :---: | :---: | :---: | :---: | :--- |
+| **1st Payment (Advance)** | **50%** | **Rs. 17,500** | **Rs. 30,000** | **Rs. 50,000** | Upon signing Agreement & before installation |
+| **2nd Payment (Go-Live)** | **30%** | **Rs. 10,500** | **Rs. 18,000** | **Rs. 30,000** | Within **7 days** of Shop PC & Monitor installation |
+| **3rd Payment (Final)** | **20%** | **Rs. 7,000** | **Rs. 12,000** | **Rs. 20,000** | Within **14 days** of Go-Live & staff training |
+
+#### Option B — Half-Payment Split (50% Advance / 50% Final Balance)
+
+* **1st Installment (50% Upfront upon signing):** Rs. 17,500 *(Normal)* | Rs. 30,000 *(Middle)* | **Rs. 50,000** *(High)*
+* **2nd Installment (50% Final Balance within 14 days of delivery):** Rs. 17,500 *(Normal)* | Rs. 30,000 *(Middle)* | **Rs. 50,000** *(High)*
 
 ### 3.2 Payment Methods & Late Payment Terms
 1. Payments shall be made via **Bank Transfer / Online Fund Transfer / Crossed Cheque** *(subject to bank realization)* to the Developer's designated Sri Lankan bank account.
@@ -112,10 +117,8 @@ To protect milestone payments while safeguarding the Client's business continuit
 4. **Prohibition on Tampering:** The Client shall not attempt to bypass, reverse-engineer, modify license tables (`dev_license_*`), tamper with system clocks, or remove Developer access controls prior to full payment. Unauthorized tampering voids warranty support and constitutes a material breach of this Agreement.
 
 ### 3.4 Intellectual Property & Ownership Transfer
-* **Before Full Payment:** All software code, compiled builds, architecture, scripts, and licenses remain the **sole property of the Developer**.
-* **Upon 100% Final Settlement:**
-  * Under **Package A / B**, the Client receives a **perpetual, non-exclusive, non-transferable license** to use the Software at the agreed shop location(s), and any time-limited milestone expiry is permanently cleared. The Client **may not resell, copy, or distribute** the Software to third-party businesses.
-  * Under **Package C**, full copyright/repository rights for Client-specific customizations transfer to the Client upon clearance of 100% of funds.
+* **Before Full Payment:** All software code, compiled builds, architecture, scripts, and licenses remain the **sole property of ApexLanka Tech Studio (`apexlanka.lk`)**.
+* **Upon 100% Final Settlement:** The Client receives a **perpetual, non-exclusive, non-transferable Shop Deployment License** for the selected tier (**Normal / Middle / High**) at the agreed business location(s), and any milestone expiry lock is permanently cleared. The Client **may not resell, copy, or distribute** the Software or source code to third-party businesses. *(Source-code repository handover, if requested separately, requires an additional written enterprise agreement.)*
 * **Client Business Data:** All sales, customer, supplier, product, and financial records entered by the Client belong **100% to the Client** at all times.
 
 ---
