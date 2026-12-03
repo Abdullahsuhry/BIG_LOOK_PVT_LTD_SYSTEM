@@ -11,7 +11,7 @@ from backend.app.models.order import Cart, CartItem, Order, OrderItem, OrderStat
 from backend.app.models.invoice import Invoice, Payment, Refund
 from backend.app.models.distribution import DistrictSetting, DeliveryProvider, Delivery, ProofOfDelivery
 from backend.app.models.ai import AIConversation, AIMessage, AIToolLog
-from backend.app.models.settings import CompanySetting, Notification
+from backend.app.models.settings import ClientTerminal, CompanySetting, Notification
 from backend.app.models.expense import Expense
 from backend.app.models.returns import OrderReturn, ReturnItem
 from backend.app.models.purchases import PurchaseOrder, PurchaseOrderItem
@@ -64,6 +64,7 @@ __all__ = [
     "AIMessage",
     "AIToolLog",
     "CompanySetting",
+    "ClientTerminal",
     "Notification",
     "Expense",
     "OrderReturn",

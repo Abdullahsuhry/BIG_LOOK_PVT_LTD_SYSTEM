@@ -15,21 +15,51 @@ import {
   Sparkles,
   Wifi,
   AlertCircle,
+  Lock,
+  MonitorOff,
+  RefreshCw,
+  Unlock,
 } from "lucide-react";
-import { apiRequest } from "@/lib/api";
+import { apiRequest, getOrCreateTerminalId } from "@/lib/api";
 import { playErrorBeep, playScanBeep } from "@/lib/posAudio";
+
+interface TerminalDevice {
+  id: number;
+  terminal_id: string;
+  name: string;
+  ip_address?: string | null;
+  last_user_email?: string | null;
+  last_seen_at?: string | null;
+  is_enabled: boolean;
+  block_ip: boolean;
+  disabled_by?: string | null;
+}
 
 export default function ShopMonitorSetupPage() {
   const [testBarcode, setTestBarcode] = useState("");
   const [scanResult, setScanResult] = useState<{ ok: boolean; text: string; product?: any } | null>(null);
   const [hostOrigin, setHostOrigin] = useState("http://localhost:3000");
   const [printingTest, setPrintingTest] = useState(false);
+  const [terminals, setTerminals] = useState<TerminalDevice[]>([]);
+  const [terminalMsg, setTerminalMsg] = useState<string | null>(null);
+  const [currentTerminalId, setCurrentTerminalId] = useState("");
   const scannerInputRef = useRef<HTMLInputElement>(null);
+
+  const loadTerminals = async () => {
+    try {
+      const list = await apiRequest<TerminalDevice[]>("/system/terminals/admin/list");
+      setTerminals(list);
+    } catch {
+      // ignore if user is non-superuser cashier
+    }
+  };
 
   useEffect(() => {
     if (typeof window !== "undefined") {
       setHostOrigin(window.location.origin);
+      setCurrentTerminalId(getOrCreateTerminalId());
     }
+    loadTerminals();
   }, []);
 
   const handleTestScan = async (e: React.FormEvent) => {
@@ -66,6 +96,30 @@ export default function ShopMonitorSetupPage() {
 
   const openCustomerMonitor = () => {
     window.open("/pos-display", "BIGLOOK_CUSTOMER_DISPLAY", "width=1280,height=800");
+  };
+
+  const handleToggleTerminal = async (term: TerminalDevice, enable: boolean) => {
+    setTerminalMsg(null);
+    try {
+      await apiRequest(`/system/terminals/admin/${encodeURIComponent(term.terminal_id)}/toggle`, {
+        method: "POST",
+        body: JSON.stringify({
+          is_enabled: enable,
+          block_ip: !enable,
+          reason: enable
+            ? null
+            : "This counter terminal was disabled by Shop Admin. Other counters remain active.",
+        }),
+      });
+      await loadTerminals();
+      setTerminalMsg(
+        enable
+          ? `Monitor '${term.name}' re-enabled.`
+          : `Monitor '${term.name}' disabled. Only that PC is locked.`
+      );
+    } catch (err: any) {
+      setTerminalMsg(err?.message || "Failed to update terminal.");
+    }
   };
 
   return (
@@ -233,6 +287,120 @@ export default function ShopMonitorSetupPage() {
             </div>
           </div>
         </div>
+      </div>
+
+      {/* Connected Counter Monitors Control */}
+      <div className="no-print bg-white p-6 rounded-2xl border border-slate-200 shadow-premium space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3">
+          <div className="flex items-center space-x-2">
+            <MonitorCheck className="w-5 h-5 text-navy-950" />
+            <div>
+              <h3 className="font-bold text-sm text-navy-950">3. Connected Shop Counter Monitors</h3>
+              <p className="text-[11px] text-slate-500">
+                Disable or re-enable an individual Cashier Monitor PC without affecting other counters.
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={loadTerminals}
+            className="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-navy-950 flex items-center space-x-1.5"
+          >
+            <RefreshCw className="w-3.5 h-3.5" />
+            <span>Refresh Monitors</span>
+          </button>
+        </div>
+
+        {terminalMsg && (
+          <div className="px-3 py-2 rounded-xl bg-navy-50 text-navy-950 text-xs font-medium border border-navy-100">
+            {terminalMsg}
+          </div>
+        )}
+
+        {terminals.length === 0 ? (
+          <p className="text-xs text-slate-500 py-3">
+            No counter monitors registered yet (Super Admin access required to manage terminals).
+          </p>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            {terminals.map((term) => {
+              const isThisDevice = term.terminal_id === currentTerminalId;
+              const lockedByDev = !term.is_enabled && term.disabled_by === "developer";
+              return (
+                <div
+                  key={term.terminal_id}
+                  className={`p-4 rounded-xl border flex items-center justify-between gap-3 ${
+                    term.is_enabled
+                      ? "bg-slate-50 border-slate-200"
+                      : "bg-red-50 border-red-200"
+                  }`}
+                >
+                  <div className="space-y-1">
+                    <div className="flex items-center gap-2">
+                      <span className="font-bold text-xs text-navy-950">{term.name}</span>
+                      {isThisDevice && (
+                        <span className="text-[10px] px-1.5 py-0.5 rounded bg-navy-950 text-gold-400 font-bold">
+                          THIS PC
+                        </span>
+                      )}
+                      <span
+                        className={`text-[10px] px-2 py-0.5 rounded-full font-bold ${
+                          term.is_enabled
+                            ? "bg-emerald-100 text-emerald-700"
+                            : "bg-red-100 text-red-700"
+                        }`}
+                      >
+                        {term.is_enabled ? "ACTIVE" : "DISABLED"}
+                      </span>
+                    </div>
+                    <div className="text-[11px] text-slate-500">
+                      ID: <code className="font-mono">{term.terminal_id}</code> &bull; IP:{" "}
+                      {term.ip_address || "Local"}
+                    </div>
+                    {term.last_user_email && (
+                      <div className="text-[11px] text-slate-500">
+                        Last cashier: {term.last_user_email}
+                      </div>
+                    )}
+                  </div>
+
+                  <div>
+                    {term.is_enabled ? (
+                      <button
+                        type="button"
+                        disabled={isThisDevice}
+                        title={
+                          isThisDevice
+                            ? "Cannot disable the terminal you are currently using"
+                            : "Disable only this client monitor"
+                        }
+                        onClick={() => handleToggleTerminal(term, false)}
+                        className="px-3 py-1.5 rounded-lg bg-red-600 hover:bg-red-700 text-white text-xs font-bold flex items-center space-x-1 disabled:opacity-40"
+                      >
+                        <MonitorOff className="w-3.5 h-3.5" />
+                        <span>Disable</span>
+                      </button>
+                    ) : lockedByDev ? (
+                      <span className="inline-flex items-center gap-1 text-[11px] font-bold text-red-700 bg-red-100 px-2.5 py-1.5 rounded-lg">
+                        <Lock className="w-3 h-3" />
+                        Developer Lock
+                      </span>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => handleToggleTerminal(term, true)}
+                        className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center space-x-1"
+                      >
+                        <Unlock className="w-3.5 h-3.5" />
+                        <span>Enable</span>
+                      </button>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
       </div>
 
       {/* Hidden Printable 80mm Alignment Slip */}

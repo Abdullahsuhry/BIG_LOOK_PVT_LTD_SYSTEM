@@ -33,7 +33,7 @@ set "SERVER_IP=%NEW_IP%"
 > "%CFG_FILE%" echo %NEW_IP%
 
 :LAUNCH_POS
-set "TARGET_URL=http://%SERVER_IP%:3000/admin/pos"
+set "TARGET_URL=http://%SERVER_IP%:3000/admin/pos?terminal=%COMPUTERNAME%"
 echo.
 echo Launching Cashier POS Monitor -^> %TARGET_URL%
 

@@ -1,5 +1,27 @@
 export const API_BASE = "/api/v1";
 
+export function getOrCreateTerminalId(): string {
+  if (typeof window === "undefined") return "";
+  let id = localStorage.getItem("biglook_terminal_id") || "";
+  if (!id) {
+    const rand = Math.random().toString(16).slice(2, 8).toUpperCase();
+    id = `TERM-${rand}`;
+    localStorage.setItem("biglook_terminal_id", id);
+  }
+  return id;
+}
+
+export function getTerminalDisplayName(): string {
+  if (typeof window === "undefined") return "";
+  const params = new URLSearchParams(window.location.search);
+  const fromQuery = params.get("terminal")?.trim();
+  if (fromQuery) {
+    localStorage.setItem("biglook_terminal_name", fromQuery);
+    return fromQuery;
+  }
+  return localStorage.getItem("biglook_terminal_name") || "";
+}
+
 export function getAuthToken(): string | null {
   if (typeof window === "undefined") return null;
   return localStorage.getItem("biglook_token");
@@ -97,8 +119,10 @@ export async function apiRequest<T = any>(
 
   const makeFetch = (tokenOverride?: string | null) => {
     const token = tokenOverride !== undefined ? tokenOverride : getAuthToken();
+    const terminalId = getOrCreateTerminalId();
     const headers: HeadersInit = {
       ...(isFormData ? {} : { "Content-Type": "application/json" }),
+      ...(terminalId ? { "X-Terminal-Id": terminalId } : {}),
       ...(options.headers || {}),
     };
     if (token) {
@@ -148,6 +172,16 @@ export async function apiRequest<T = any>(
         })
       );
     }
+    if (response.status === 403 && errorJson?.terminal_disabled && typeof window !== "undefined") {
+      window.dispatchEvent(
+        new CustomEvent("biglook:terminal-disabled", {
+          detail: {
+            reason: errorMsg,
+            terminal: errorJson.terminal || null,
+          },
+        })
+      );
+    }
     throw new Error(errorMsg);
   }
 
@@ -159,10 +193,13 @@ export async function downloadAuthenticatedFile(endpoint: string, fallbackFilena
     ? endpoint
     : `${API_BASE}${endpoint.startsWith("/") ? "" : "/"}${endpoint}`;
 
-  const doDownload = (tok: string | null) =>
-    fetch(url, {
-      headers: tok ? { Authorization: `Bearer ${tok}` } : {},
-    });
+  const doDownload = (tok: string | null) => {
+    const terminalId = getOrCreateTerminalId();
+    const hdrs: Record<string, string> = {};
+    if (tok) hdrs["Authorization"] = `Bearer ${tok}`;
+    if (terminalId) hdrs["X-Terminal-Id"] = terminalId;
+    return fetch(url, { headers: hdrs });
+  };
 
   let response = await doDownload(getAuthToken());
   if (response.status === 401) {
@@ -188,6 +225,16 @@ export async function downloadAuthenticatedFile(endpoint: string, fallbackFilena
             status: "SUSPENDED",
             is_active: false,
             reason: errorMsg,
+          },
+        })
+      );
+    }
+    if (response.status === 403 && errJson?.terminal_disabled && typeof window !== "undefined") {
+      window.dispatchEvent(
+        new CustomEvent("biglook:terminal-disabled", {
+          detail: {
+            reason: errorMsg,
+            terminal: errJson.terminal || null,
           },
         })
       );

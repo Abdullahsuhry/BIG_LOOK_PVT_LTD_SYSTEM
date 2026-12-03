@@ -27,6 +27,7 @@ from backend.app.api import (
     settings as settings_api,
     stock_prediction,
     suppliers,
+    terminals as terminals_api,
     users,
     warehouses,
 )
@@ -34,7 +35,7 @@ from backend.app.api.deps import get_db
 from backend.app.core.config import settings
 from backend.app.core.database import Base, SessionLocal, engine
 from backend.app.scripts.seed_demo_data import initialize_system_defaults
-from backend.app.services import license_service
+from backend.app.services import license_service, terminal_service
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger("big_look")
@@ -67,14 +68,15 @@ app = FastAPI(
 
 @app.middleware("http")
 async def enforce_developer_license(request: Request, call_next):
-    """Blocks business API endpoints (HTTP 402) when developer license is suspended or expired."""
+    """Blocks business API endpoints on suspended global license (402) or disabled terminal (403)."""
     path = request.url.path
-    exempt_prefix = f"{settings.API_V1_STR}/system/license"
+    license_exempt = f"{settings.API_V1_STR}/system/license"
+    terminals_prefix = f"{settings.API_V1_STR}/system/terminals"
     if (
         request.method == "OPTIONS"
         or path in {"/", "/health", "/docs", "/redoc", "/api/v1/openapi.json"}
         or path.startswith("/uploads")
-        or path.startswith(exempt_prefix)
+        or path.startswith(license_exempt)
         or not path.startswith(settings.API_V1_STR)
     ):
         return await call_next(request)
@@ -82,8 +84,16 @@ async def enforce_developer_license(request: Request, call_next):
     db_dep = app.dependency_overrides.get(get_db, get_db)
     db_gen = db_dep()
     db = next(db_gen)
+    terminal_allowed = True
+    blocked_terminal = None
     try:
         license_state = license_service.get_license_status(db)
+        if license_state.get("is_active", True) and not path.startswith(terminals_prefix):
+            terminal_allowed, blocked_terminal = terminal_service.check_terminal_access(
+                db,
+                terminal_id=request.headers.get("x-terminal-id"),
+                ip_address=terminal_service.extract_client_ip(request),
+            )
     finally:
         db_gen.close()
 
@@ -94,6 +104,20 @@ async def enforce_developer_license(request: Request, call_next):
                 "detail": license_state.get("reason")
                 or "System access is suspended. Please contact the developer.",
                 "license": license_state,
+            },
+        )
+
+    if not terminal_allowed and blocked_terminal is not None:
+        reason = (
+            blocked_terminal.disabled_reason
+            or terminal_service.DEFAULT_TERMINAL_DISABLED_REASON
+        )
+        return JSONResponse(
+            status_code=403,
+            content={
+                "detail": reason,
+                "terminal_disabled": True,
+                "terminal": terminal_service.serialize_terminal(blocked_terminal),
             },
         )
 
@@ -147,6 +171,7 @@ app.include_router(returns.router, prefix=f"{settings.API_V1_STR}/returns", tags
 app.include_router(purchases.router, prefix=f"{settings.API_V1_STR}/purchases", tags=["Supplier Purchase Orders"])
 app.include_router(settings_api.router, prefix=f"{settings.API_V1_STR}/settings", tags=["Application Settings & Backup"])
 app.include_router(license_api.router, prefix=f"{settings.API_V1_STR}/system/license", tags=["Developer License Control"])
+app.include_router(terminals_api.router, prefix=f"{settings.API_V1_STR}/system/terminals", tags=["Client Terminal & Monitor Control"])
 app.include_router(notifications.router, prefix=f"{settings.API_V1_STR}/notifications", tags=["Notifications & Live Alerts"])
 app.include_router(ai_assistant.router, prefix=f"{settings.API_V1_STR}/ai", tags=["BIG LOOK AI Assistant"])
 
