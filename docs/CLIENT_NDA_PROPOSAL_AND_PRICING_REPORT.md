@@ -16,7 +16,7 @@
 | **Official Domain** | `apexlanka.lk` |
 | **Core Specialization** | Enterprise Retail & Wholesale POS, BOM Manufacturing ERP, AI Business Analytics & Multi-Monitor LAN Systems |
 | **Deployment Model** | 100% On-Premise Shop LAN Server + Multi-OS Counter Clients (Windows & Linux) — Zero Mandatory Cloud Fees |
-| **Contact & Support** | `[Insert Phone / WhatsApp Number]` &bull; `[billing@apexlanka.lk / support@apexlanka.lk]` |
+| **Contact & Support** | `[Insert Phone / WhatsApp Number]` • `[billing@apexlanka.lk / support@apexlanka.lk]` |
 
 **ApexLanka Tech Studio** (`apexlanka.lk`) has engineered and customized the BIG LOOK Enterprise Platform to deliver fast offline counter billing, multi-monitor customer displays, barcode automation, factory production tracking, intelligent stock forecasting, and automated daily profit reconciliation tailored for Sri Lankan retail and manufacturing operations.
 
