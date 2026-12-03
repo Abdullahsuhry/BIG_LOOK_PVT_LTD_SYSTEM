@@ -74,7 +74,7 @@ def list_expenses(
                 payment_method=exp.payment_method,
                 receipt_url=exp.receipt_url,
                 notes=exp.notes,
-                recorded_by_name=exp.recorded_by.name if exp.recorded_by else None,
+                recorded_by_name=exp.recorded_by.full_name if exp.recorded_by else None,
                 created_at=exp.created_at
             )
         )
@@ -92,8 +92,11 @@ def record_expense(
         raise HTTPException(status_code=400, detail="Expense amount must be greater than zero.")
 
     exp_date = payload.expense_date or datetime.date.today()
-    count = db.query(Expense).count()
-    expense_number = f"EXP-{exp_date.year}-{count + 1:04d}"
+    next_seq = (db.query(func.max(Expense.id)).scalar() or 0) + 1
+    expense_number = f"EXP-{exp_date.year}-{next_seq:04d}"
+    while db.query(Expense).filter(Expense.expense_number == expense_number).first():
+        next_seq += 1
+        expense_number = f"EXP-{exp_date.year}-{next_seq:04d}"
 
     expense = Expense(
         expense_number=expense_number,
@@ -120,7 +123,7 @@ def record_expense(
         payment_method=expense.payment_method,
         receipt_url=expense.receipt_url,
         notes=expense.notes,
-        recorded_by_name=user.name,
+        recorded_by_name=user.full_name,
         created_at=expense.created_at
     )
 

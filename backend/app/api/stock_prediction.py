@@ -171,7 +171,7 @@ def list_reorder_recommendations(
             "status": r.status,
             "suggested_supplier_id": r.suggested_supplier_id,
             "suggested_supplier_name": r.suggested_supplier.name if r.suggested_supplier else None,
-            "reviewed_by_name": r.reviewed_by.name if r.reviewed_by else None,
+            "reviewed_by_name": r.reviewed_by.full_name if r.reviewed_by else None,
             "reviewed_at": r.reviewed_at.isoformat() if r.reviewed_at else None,
             "rejection_reason": r.rejection_reason,
             "purchase_order_id": r.purchase_order_id,

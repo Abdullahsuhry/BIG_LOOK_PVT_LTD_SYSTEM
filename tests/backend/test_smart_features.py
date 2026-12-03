@@ -633,3 +633,58 @@ def test_notifications_and_warehouse_stock_adjustments(db, admin_user, sample_se
     assert "Order #" in orders_csv
     prods_csv = export_products_csv(db=db).body.decode("utf-8")
     assert "SKU" in prods_csv
+
+
+def test_operating_expenses_and_reorder_list_user_fullname(db, admin_user, sample_setup):
+    """Regression test: Expenses and Stock Prediction reorders serialize User.full_name safely without 500."""
+    import datetime
+    from backend.app.api.expenses import ExpenseCreate, delete_expense, list_expenses, record_expense
+    from backend.app.api.stock_prediction import list_reorder_recommendations
+
+    created = record_expense(
+        payload=ExpenseCreate(
+            category="SALARIES",
+            description="All Employees",
+            amount=Decimal("150000.00"),
+            expense_date=datetime.date.today(),
+            payment_method="CASH",
+            notes="All three employees salaries are done",
+        ),
+        db=db,
+        user=admin_user,
+    )
+    assert created.recorded_by_name == admin_user.full_name
+    assert created.amount == 150000.0
+
+    listed = list_expenses(db=db)
+    assert any(e.id == created.id and e.recorded_by_name == admin_user.full_name for e in listed)
+
+    # Create a second expense, delete the first (non-last) expense, and verify third does not collide
+    created_2 = record_expense(
+        payload=ExpenseCreate(
+            category="UTILITIES",
+            description="Electricity Bill",
+            amount=Decimal("12500.00"),
+            expense_date=datetime.date.today(),
+            payment_method="CASH",
+        ),
+        db=db,
+        user=admin_user,
+    )
+    delete_expense(id=created.id, db=db, user=admin_user)
+
+    created_3 = record_expense(
+        payload=ExpenseCreate(
+            category="RENT",
+            description="Showroom Rent",
+            amount=Decimal("45000.00"),
+            expense_date=datetime.date.today(),
+            payment_method="BANK_TRANSFER",
+        ),
+        db=db,
+        user=admin_user,
+    )
+    assert created_3.expense_number not in {created.expense_number, created_2.expense_number}
+
+    reorders = list_reorder_recommendations(status_filter=None, db=db)
+    assert isinstance(reorders, list)
