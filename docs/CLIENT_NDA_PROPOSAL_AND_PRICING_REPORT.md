@@ -1,6 +1,6 @@
 # COMMERCIAL SOFTWARE PROPOSAL, PAYMENT AGREEMENT & MUTUAL NON-DISCLOSURE AGREEMENT (NDA)
 
-**Prepared By:** **CeylonPulse Digital Systems (Pvt) Ltd** *(Recommended Startup Name — replace with your registered business name before signing)*  
+**Prepared By:** **ApexLanka Tech Studio** (`apexlanka.lk`)  
 **Prepared For:** **BIG LOOK (PVT) LTD** ("Client")  
 **Project Name:** BIG LOOK Enterprise Retail POS, Factory Manufacturing, Smart Analytics & Distribution Platform  
 **Document Date:** December 3, 2026  
@@ -8,17 +8,17 @@
 
 ---
 
-## PART 1 — RECOMMENDED STARTUP COMPANY NAMES
+## PART 1 — PROVIDER PROFILE & EXECUTIVE OVERVIEW
 
-Choose one of the following modern Sri Lankan technology startup names for your branding, invoices, email domain, and contracts *(already inserted above as **CeylonPulse Digital Systems**)*:
+| Provider Detail | Description |
+| :--- | :--- |
+| **Company Name** | **ApexLanka Tech Studio** |
+| **Official Domain** | `apexlanka.lk` |
+| **Core Specialization** | Enterprise Retail & Wholesale POS, BOM Manufacturing ERP, AI Business Analytics & Multi-Monitor LAN Systems |
+| **Deployment Model** | 100% On-Premise Shop LAN Server + Multi-OS Counter Clients (Windows & Linux) — Zero Mandatory Cloud Fees |
+| **Contact & Support** | `[Insert Phone / WhatsApp Number]` &bull; `[billing@apexlanka.lk / support@apexlanka.lk]` |
 
-| Option | Startup Company Name | Suggested `.lk` / `.com` Domain | Brand Positioning |
-| :--- | :--- | :--- | :--- |
-| **1 (Flagship)** | **CeylonPulse Digital Systems (Pvt) Ltd** | `ceylonpulse.lk` | Enterprise POS, Retail & Sri Lankan ERP solutions |
-| **2** | **SerendibCore Technologies (Pvt) Ltd** | `serendibcore.lk` | Custom web apps, manufacturing & supply-chain tech |
-| **3** | **LankaStack Software Solutions** | `lankastack.com` | Modern full-stack SaaS & business automation |
-| **4** | **ApexLanka Tech Studio** | `apexlanka.lk` | Premium retail, wholesale & AI-enabled software |
-| **5** | **Noviq Digital Sri Lanka (Pvt) Ltd** | `noviqdigital.lk` | Fast-scaling B2B/B2C software & cloud/LAN engineering |
+**ApexLanka Tech Studio** (`apexlanka.lk`) has engineered and customized the BIG LOOK Enterprise Platform to deliver fast offline counter billing, multi-monitor customer displays, barcode automation, factory production tracking, intelligent stock forecasting, and automated daily profit reconciliation tailored for Sri Lankan retail and manufacturing operations.
 
 ---
 
@@ -81,7 +81,7 @@ Select **one pricing model** to present to the client depending on whether they 
 
 ## PART 3 — PAYMENT CONDITIONS & SOFTWARE LICENSE HOLD AGREEMENT
 
-This section governs the commercial terms between **CeylonPulse Digital Systems (Pvt) Ltd** ("Developer / Provider") and **BIG LOOK (PVT) LTD** ("Client").
+This section governs the commercial terms between **ApexLanka Tech Studio (`apexlanka.lk`)** ("Developer / Provider") and **BIG LOOK (PVT) LTD** ("Client").
 
 ### 3.1 Agreed Contract Value & Payment Milestones
 
@@ -124,7 +124,7 @@ To protect milestone payments while safeguarding the Client's business continuit
 
 **THIS NON-DISCLOSURE AGREEMENT ("NDA")** is entered into on **`[Date]`**, by and between:
 
-1. **CeylonPulse Digital Systems (Pvt) Ltd** *(or `[Your Registered Startup Name / Individual Developer Name & NIC]`)*, having its principal place of business at **`[Your Address, Sri Lanka]`** ("**Provider / Developer**"); and
+1. **ApexLanka Tech Studio (`apexlanka.lk`)** *(or `[Individual Developer / Business Reg No & NIC]`)*, having its principal place of business at **`[Your Address, Sri Lanka]`** ("**Provider / Developer**"); and
 2. **BIG LOOK (PVT) LTD**, having its principal place of business at **`[Client Address, Sri Lanka]`** ("**Client**").
 
 *(Each a "**Party**" and collectively the "**Parties**".)*
@@ -204,7 +204,7 @@ The Developer and Client confirm that the following items were demonstrated and 
 
 | **FOR THE DEVELOPER / PROVIDER** | **FOR THE CLIENT (BIG LOOK PVT LTD)** |
 | :--- | :--- |
-| **Company:** CeylonPulse Digital Systems (Pvt) Ltd | **Company:** BIG LOOK (PVT) LTD |
+| **Company:** ApexLanka Tech Studio (`apexlanka.lk`) | **Company:** BIG LOOK (PVT) LTD |
 | **Authorized Name:** \_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_ | **Authorized Name:** \_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_ |
 | **Designation:** Founder / Lead Software Engineer | **Designation:** Director / Owner |
 | **NIC / Business Reg No:** \_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_ | **NIC / Company Reg No:** \_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_ |
