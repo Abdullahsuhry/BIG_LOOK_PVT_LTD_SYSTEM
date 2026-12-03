@@ -130,11 +130,23 @@ export async function apiRequest<T = any>(
 
   if (!response.ok) {
     let errorMsg = `Request failed (${response.status})`;
+    let errorJson: any = null;
     try {
-      const errorJson = await response.json();
+      errorJson = await response.json();
       errorMsg = errorJson.detail || errorJson.message || errorMsg;
     } catch {
       // ignore
+    }
+    if (response.status === 402 && typeof window !== "undefined") {
+      window.dispatchEvent(
+        new CustomEvent("biglook:license-suspended", {
+          detail: errorJson?.license || {
+            status: "SUSPENDED",
+            is_active: false,
+            reason: errorMsg,
+          },
+        })
+      );
     }
     throw new Error(errorMsg);
   }
@@ -162,11 +174,23 @@ export async function downloadAuthenticatedFile(endpoint: string, fallbackFilena
 
   if (!response.ok) {
     let errorMsg = `Download failed (${response.status})`;
+    let errJson: any = null;
     try {
-      const errJson = await response.json();
+      errJson = await response.json();
       errorMsg = errJson.detail || errorMsg;
     } catch {
       // ignore
+    }
+    if (response.status === 402 && typeof window !== "undefined") {
+      window.dispatchEvent(
+        new CustomEvent("biglook:license-suspended", {
+          detail: errJson?.license || {
+            status: "SUSPENDED",
+            is_active: false,
+            reason: errorMsg,
+          },
+        })
+      );
     }
     throw new Error(errorMsg);
   }

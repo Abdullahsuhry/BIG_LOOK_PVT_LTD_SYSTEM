@@ -31,6 +31,8 @@ def get_all_settings(db: Session = Depends(get_db)):
     settings_records = db.query(CompanySetting).all()
     result = {}
     for s in settings_records:
+        if s.key.startswith("dev_license_"):
+            continue
         result[s.key] = {
             "value": s.value,
             "data_type": s.data_type,
@@ -47,6 +49,11 @@ def update_system_settings(
 ):
     """Updates company configuration settings."""
     for item in payload.settings:
+        if item.key.startswith("dev_license_"):
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Protected license settings cannot be modified from shop settings."
+            )
         record = db.query(CompanySetting).filter(CompanySetting.key == item.key).first()
         if not record:
             record = CompanySetting(key=item.key)

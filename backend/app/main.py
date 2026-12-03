@@ -1,8 +1,9 @@
 import logging
 import os
 from contextlib import asynccontextmanager
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from backend.app.api import (
@@ -15,6 +16,7 @@ from backend.app.api import (
     distribution,
     expenses,
     invoices,
+    license as license_api,
     notifications,
     orders,
     production,
@@ -28,9 +30,11 @@ from backend.app.api import (
     users,
     warehouses,
 )
+from backend.app.api.deps import get_db
 from backend.app.core.config import settings
 from backend.app.core.database import Base, SessionLocal, engine
 from backend.app.scripts.seed_demo_data import initialize_system_defaults
+from backend.app.services import license_service
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger("big_look")
@@ -59,6 +63,42 @@ app = FastAPI(
     openapi_url="/api/v1/openapi.json",
     lifespan=lifespan
 )
+
+
+@app.middleware("http")
+async def enforce_developer_license(request: Request, call_next):
+    """Blocks business API endpoints (HTTP 402) when developer license is suspended or expired."""
+    path = request.url.path
+    exempt_prefix = f"{settings.API_V1_STR}/system/license"
+    if (
+        request.method == "OPTIONS"
+        or path in {"/", "/health", "/docs", "/redoc", "/api/v1/openapi.json"}
+        or path.startswith("/uploads")
+        or path.startswith(exempt_prefix)
+        or not path.startswith(settings.API_V1_STR)
+    ):
+        return await call_next(request)
+
+    db_dep = app.dependency_overrides.get(get_db, get_db)
+    db_gen = db_dep()
+    db = next(db_gen)
+    try:
+        license_state = license_service.get_license_status(db)
+    finally:
+        db_gen.close()
+
+    if not license_state.get("is_active", True):
+        return JSONResponse(
+            status_code=402,
+            content={
+                "detail": license_state.get("reason")
+                or "System access is suspended. Please contact the developer.",
+                "license": license_state,
+            },
+        )
+
+    return await call_next(request)
+
 
 app.add_middleware(
     CORSMiddleware,
@@ -106,6 +146,7 @@ app.include_router(expenses.router, prefix=f"{settings.API_V1_STR}/expenses", ta
 app.include_router(returns.router, prefix=f"{settings.API_V1_STR}/returns", tags=["Order Returns & Restocking"])
 app.include_router(purchases.router, prefix=f"{settings.API_V1_STR}/purchases", tags=["Supplier Purchase Orders"])
 app.include_router(settings_api.router, prefix=f"{settings.API_V1_STR}/settings", tags=["Application Settings & Backup"])
+app.include_router(license_api.router, prefix=f"{settings.API_V1_STR}/system/license", tags=["Developer License Control"])
 app.include_router(notifications.router, prefix=f"{settings.API_V1_STR}/notifications", tags=["Notifications & Live Alerts"])
 app.include_router(ai_assistant.router, prefix=f"{settings.API_V1_STR}/ai", tags=["BIG LOOK AI Assistant"])
 

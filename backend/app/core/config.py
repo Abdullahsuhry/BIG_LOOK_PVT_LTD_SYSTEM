@@ -57,6 +57,14 @@ class Settings(BaseSettings):
     DEFAULT_VAT_PERCENT: float = 8.0  # Configurable tax rate
     DEFAULT_WAREHOUSE_NAME: str = "Colombo Central Distribution Warehouse"
 
+    # Developer License & Payment Hold Control
+    DEVELOPER_MASTER_KEY: str = os.getenv("DEVELOPER_MASTER_KEY", "BIGLOOK_DEV_MASTER_2026")
+    SYSTEM_LICENSE_STATUS: str = os.getenv("SYSTEM_LICENSE_STATUS", "ACTIVE")  # ACTIVE | SUSPENDED
+    LICENSE_EXPIRES_AT: Optional[str] = os.getenv("LICENSE_EXPIRES_AT", None)  # ISO date e.g. 2026-12-31
+    REMOTE_LICENSE_URL: Optional[str] = os.getenv("REMOTE_LICENSE_URL", None)
+    DEVELOPER_NAME: str = os.getenv("DEVELOPER_NAME", "System Developer Support")
+    DEVELOPER_CONTACT: str = os.getenv("DEVELOPER_CONTACT", "+94 77 000 0000 / developer@biglook.lk")
+
     # Storage & Uploads
     UPLOAD_DIR: str = os.getenv("UPLOAD_DIR", os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "..", "uploads")))
 
