@@ -169,20 +169,49 @@ Upon written request or termination of services, the Developer shall assist the 
 
 ---
 
-## PART 5 — ACCEPTANCE & SIGNATURES
+## PART 5 — PRODUCT HANDOVER, LOCAL LAN ARCHITECTURE & ACCEPTANCE CHECKLIST
+
+Because this deployment runs **100% On-Premise inside the Shop Local Network (No Cloud Server or Mandatory Internet Required)**, the Client avoids recurring monthly VPS/SaaS fees while retaining full offline speed at the counter.
+
+### 5.1 Delivered System & Client Monitor Setup Summary
+
+| Component | Deployment Location | Purpose & Launch File |
+| :--- | :--- | :--- |
+| **Main Shop Application & Database Server** | Primary Shop PC / Laptop (`192.168.x.x`) | Hosts FastAPI backend (`:8000`), SQLite DB (`big_look.db`), and Next.js production server (`:3000`). Launched via `start_shop_pos.bat` (auto-start via `setup_windows_autostart.bat`). |
+| **LAN Firewall Rule Installer** | Primary Shop PC (Run once as Admin) | Opens TCP Port `3000` across shop LAN/Wi-Fi via `allow_lan_firewall.bat`. |
+| **Windows Counter Monitor Client** | Any Secondary Windows Cashier PC (Zero Code) | Single-file launcher `open_cashier_monitor.bat` connects via Shop LAN and auto-registers PC hostname (`?terminal=%COMPUTERNAME%`). |
+| **Linux Counter Monitor Client** | Any Secondary Linux PC / Ubuntu / Raspberry Pi | Single-file launcher `open_cashier_monitor.sh` (with `--install-shortcut` desktop icon option). |
+| **Customer-Facing 2nd Display** | Counter Customer Screen | Live itemized cart, discounts & payable total at `/pos-display`. |
+| **Admin & Super User Controls** | Owner / Authorized Managers | Full system settings, RBAC users, database backup/restore (`/admin/settings`), and Counter Monitor enable/disable (`/admin/shop-monitor`). |
+
+### 5.2 Customer Product Handover Sign-Off Checklist
+
+The Developer and Client confirm that the following items were demonstrated and verified during Product Handover:
+
+- [ ] **Main Shop Server Live Startup:** `start_shop_pos.bat` starts backend (`127.0.0.1:8000`) and frontend (`0.0.0.0:3000`) cleanly and prints Shop LAN IPv4.
+- [ ] **Multi-Monitor LAN Connectivity:** `allow_lan_firewall.bat` executed as Administrator; secondary Windows (`open_cashier_monitor.bat`) and/or Linux (`open_cashier_monitor.sh`) monitor connects to Cashier POS cleanly.
+- [ ] **Dual Customer Screen & Hardware:** Customer Display (`/pos-display`), USB HID Barcode Scanner, Barcode Label printing, and 80mm Thermal / A4 Receipt printing tested.
+- [ ] **Online & Offline Billing:** Email bill dispatch & Sri Lanka `+94` WhatsApp bill sharing tested cleanly.
+- [ ] **Smart Modules & Financial Reports:** Stock Prediction, Product Sales Analytics, Operating Expenses, and Automatic Daily Business Summary verified.
+- [ ] **Security, Backups & Credentials Handed Over:** Super Admin account verified, cashier/manager RBAC roles reviewed, and one-click SQLite Backup/Restore demonstrated.
+- [ ] **Payment Hold / Trial Expiry Status Confirmed:** Remaining milestone balance & due date recorded under Part 3 above.
+
+---
+
+## PART 6 — ACCEPTANCE & SIGNATURES
 
 **IN WITNESS WHEREOF**, the Parties have reviewed, understood, and accepted the System Scope, Pricing Schedule, Payment Conditions, License Hold Terms, and Mutual Non-Disclosure Obligations on the date written below.
 
 | **FOR THE DEVELOPER / PROVIDER** | **FOR THE CLIENT (BIG LOOK PVT LTD)** |
 | :--- | :--- |
 | **Company:** CeylonPulse Digital Systems (Pvt) Ltd | **Company:** BIG LOOK (PVT) LTD |
-| **Authorized Name:** `___________________________` | **Authorized Name:** `___________________________` |
+| **Authorized Name:** \_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_ | **Authorized Name:** \_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_ |
 | **Designation:** Founder / Lead Software Engineer | **Designation:** Director / Owner |
-| **NIC / Business Reg No:** `_______________________` | **NIC / Company Reg No:** `______________________` |
-| **Signature & Seal:** `__________________________` | **Signature & Seal:** `_________________________` |
-| **Date:** `____ / ____ / 202_` | **Date:** `____ / ____ / 202_` |
+| **NIC / Business Reg No:** \_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_ | **NIC / Company Reg No:** \_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_ |
+| **Signature & Seal:** \_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_ | **Signature & Seal:** \_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_ |
+| **Date:** \_\_\_\_ / \_\_\_\_ / 202\_ | **Date:** \_\_\_\_ / \_\_\_\_ / 202\_ |
 
-**Witness 1:** `______________________` *(Name / NIC / Sig)* &nbsp;&nbsp;|&nbsp;&nbsp; **Witness 2:** `______________________` *(Name / NIC / Sig)*
+**Witness 1:** \_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_ *(Name / NIC / Sig)* &nbsp;&nbsp;|&nbsp;&nbsp; **Witness 2:** \_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_ *(Name / NIC / Sig)*
 
 ---
 

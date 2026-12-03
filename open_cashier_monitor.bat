@@ -12,7 +12,10 @@ set "DEFAULT_IP=192.168.50.231"
 set "CFG_FILE=%USERPROFILE%\.biglook_server_ip.txt"
 set "SERVER_IP=%DEFAULT_IP%"
 
-if exist "%CFG_FILE%" set /p SERVER_IP=<"%CFG_FILE%"
+if exist "%CFG_FILE%" (
+    for /f "usebackq tokens=*" %%A in ("%CFG_FILE%") do set "SERVER_IP=%%A"
+)
+set "SERVER_IP=%SERVER_IP: =%"
 if "%SERVER_IP%"=="" set "SERVER_IP=%DEFAULT_IP%"
 
 :CHECK_SERVER
@@ -28,6 +31,7 @@ echo   3. On the Main PC, run allow_lan_firewall.bat once as Administrator.
 echo.
 set "NEW_IP="
 set /p NEW_IP=Enter Main PC IP [or press Enter to try %SERVER_IP% anyway]: 
+set "NEW_IP=%NEW_IP: =%"
 if "%NEW_IP%"=="" goto LAUNCH_POS
 set "SERVER_IP=%NEW_IP%"
 > "%CFG_FILE%" echo %NEW_IP%

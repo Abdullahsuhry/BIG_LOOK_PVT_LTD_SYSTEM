@@ -17,12 +17,16 @@ if %errorlevel% neq 0 (
 )
 
 netsh advfirewall firewall delete rule name="BIG LOOK POS Counter (Port 3000)" >nul 2>&1
-netsh advfirewall firewall add rule name="BIG LOOK POS Counter (Port 3000)" dir=in action=allow protocol=TCP localport=3000 profile=private,domain
+netsh advfirewall firewall add rule name="BIG LOOK POS Counter (Port 3000)" dir=in action=allow protocol=TCP localport=3000 profile=any
 
 if %errorlevel% equ 0 (
     echo.
-    echo [SUCCESS] Port 3000 is now open for other Cashier PCs on your Shop LAN!
-    echo           On the second PC, run open_cashier_monitor.bat.
+    echo [SUCCESS] Port 3000 is now open for Windows and Linux Cashier PCs on your Shop LAN!
+    echo           Main PC LAN IPv4 addresses:
+    ipconfig | findstr /i "IPv4"
+    echo.
+    echo           On Windows Cashier PCs: run open_cashier_monitor.bat
+    echo           On Linux Cashier PCs  : run ./open_cashier_monitor.sh
 ) else (
     echo [FAILED] Could not configure firewall rule.
 )
