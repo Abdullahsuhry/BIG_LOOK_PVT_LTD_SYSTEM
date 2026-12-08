@@ -235,7 +235,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
               </h1>
               <p className="text-sm text-slate-300 mt-1 leading-relaxed">
                 {suspendedLicense.reason ||
-                  "Access to BIG LOOK POS & Management System is temporarily disabled due to an unresolved license or payment hold."}
+                  "Access to SKY FASHION POS & Management System is temporarily disabled due to an unresolved license or payment hold."}
               </p>
             </div>
           </div>

@@ -164,7 +164,7 @@ export default function CustomerAccountPage() {
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 relative z-10">
             <div className="flex items-center space-x-5">
               <div className="w-16 h-16 rounded-2xl bg-navy-900 border-2 border-gold-400/80 p-0.5 flex items-center justify-center shadow-lg shrink-0">
-                <img src="/logo.png" alt="Big Look" className="w-full h-full object-contain rounded-xl" />
+                <img src="/logo.png" alt="Sky Fashion" className="w-full h-full object-contain rounded-xl" />
               </div>
               <div>
                 <div className="flex items-center space-x-3">

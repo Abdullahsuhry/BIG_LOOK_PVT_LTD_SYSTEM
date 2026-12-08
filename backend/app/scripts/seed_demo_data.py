@@ -64,7 +64,7 @@ PERMISSIONS_MAP = [
     ("finance:manage", "Process Invoices and Reconcile Payments", "finance"),
     ("finance:read", "View Invoices and Revenue", "finance"),
     ("distribution:manage", "Assign Drivers and Island Dispatches", "distribution"),
-    ("ai:access", "Consult BIG LOOK AI Business Assistant", "ai"),
+    ("ai:access", "Consult SKY FASHION AI Business Assistant", "ai"),
 ]
 
 ROLES_LIST = [
@@ -152,7 +152,7 @@ def initialize_system_defaults(db: Session):
     existing_roles = {r.name: r for r in db.query(Role).all()}
     for r_name in ROLES_LIST:
         if r_name not in existing_roles:
-            role = Role(name=r_name, description=f"{r_name} in BIG LOOK PVT LTD")
+            role = Role(name=r_name, description=f"{r_name} in SKY FASHION")
             db.add(role)
             db.flush()
             existing_roles[r_name] = role
@@ -185,7 +185,7 @@ def initialize_system_defaults(db: Session):
     if db.query(DeliveryProvider).count() == 0:
         db.add(DeliveryProvider(name="Certis Lanka Courier", code="CERTIS_LK", contact_phone="+94112345678"))
         db.add(DeliveryProvider(name="Pronto Logistics", code="PRONTO_LK", contact_phone="+94112987654"))
-        db.add(DeliveryProvider(name="BIG LOOK Internal Logistics Fleet", code="BIGLOOK_FLEET", contact_phone="+94771234567"))
+        db.add(DeliveryProvider(name="SKY FASHION Internal Logistics Fleet", code="BIGLOOK_FLEET", contact_phone="+94771234567"))
 
     # 5. Seed Default Warehouses
     if db.query(Warehouse).count() == 0:
@@ -301,7 +301,7 @@ def seed_demo_catalog_and_inventory(db: Session):
     polo_product = db.query(Product).filter(Product.sku == "PRD-POLO-NAVY").first()
     if not polo_product:
         polo_product = Product(
-            name="BIG LOOK Executive Navy Polo Shirt",
+            name="SKY FASHION Executive Navy Polo Shirt",
             sku="PRD-POLO-NAVY",
             barcode="4792002001",
             category_id=cat_apparel.id,
@@ -389,7 +389,7 @@ if __name__ == "__main__":
     db = SessionLocal()
     try:
         seed_demo_catalog_and_inventory(db)
-        print("BIG LOOK Enterprise demo data seeded successfully!")
+        print("SKY FASHION Enterprise demo data seeded successfully!")
     finally:
         db.close()
 

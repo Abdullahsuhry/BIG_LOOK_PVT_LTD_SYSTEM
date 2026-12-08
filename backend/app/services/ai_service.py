@@ -384,7 +384,7 @@ class AIBusinessAssistant:
             })
 
         # Synthesize professional response text
-        response_lines = ["**BIG LOOK AI Business Intelligence Report**\n"]
+        response_lines = ["**SKY FASHION AI Business Intelligence Report**\n"]
 
         for tc in tool_calls_executed:
             name = tc["tool_name"]

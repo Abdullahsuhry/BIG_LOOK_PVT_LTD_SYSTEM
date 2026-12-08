@@ -175,7 +175,7 @@ def export_summary_csv(
     output = io.StringIO()
     writer = csv.writer(output)
 
-    writer.writerow(["BIG LOOK (PVT) LTD - DAILY BUSINESS SUMMARY"])
+    writer.writerow(["SKY FASHION - DAILY BUSINESS SUMMARY"])
     writer.writerow(["Report Date", summary.summary_date.isoformat()])
     writer.writerow(["Generated At", summary.generated_at.isoformat()])
     writer.writerow([])

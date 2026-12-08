@@ -438,12 +438,12 @@ export default function CheckoutPage() {
               <div className="p-4 bg-slate-50 border border-slate-200 rounded-xl space-y-3 text-xs">
                 <div className="p-3 bg-white border border-slate-200 rounded-lg">
                   <p className="font-bold text-navy-950 uppercase text-[10px] tracking-wider mb-1">
-                    BIG LOOK (PVT) LTD Official Bank Deposit Details:
+                    SKY FASHION Official Bank Deposit Details:
                   </p>
                   <div className="grid grid-cols-2 gap-2 text-slate-700 text-[11px]">
                     <p><strong>Bank:</strong> Commercial Bank of Ceylon PLC</p>
                     <p><strong>Branch:</strong> Colombo Corporate Branch</p>
-                    <p><strong>Account Name:</strong> BIG LOOK (PVT) LTD</p>
+                    <p><strong>Account Name:</strong> SKY FASHION</p>
                     <p><strong>Account No:</strong> <span className="font-mono font-bold text-navy-950">1000 8923 4512</span></p>
                   </div>
                 </div>
@@ -672,7 +672,7 @@ export default function CheckoutPage() {
           </button>
 
           <p className="text-[11px] text-slate-400 text-center leading-relaxed">
-            By confirming, you authorize BIG LOOK PVT LTD to reserve factory inventory and transmit delivery dispatch details.
+            By confirming, you authorize SKY FASHION to reserve factory inventory and transmit delivery dispatch details.
           </p>
         </div>
 

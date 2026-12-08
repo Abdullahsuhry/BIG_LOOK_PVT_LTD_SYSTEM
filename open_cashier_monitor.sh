@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # ========================================================
-# BIG LOOK PVT LTD - Linux Cashier Counter Monitor Client
+# SKY FASHION - Linux Cashier Counter Monitor Client
 # Copy this single file to ANY Linux Cashier PC (Ubuntu, Mint, Debian, Fedora, Raspberry Pi OS)
 # ========================================================
 
@@ -22,12 +22,12 @@ if [ "${1:-}" = "--install-shortcut" ]; then
   SCRIPT_PATH="$(cd "$(dirname "$0")" && pwd)/$(basename "$0")"
   DESKTOP_DIR="${XDG_DESKTOP_DIR:-$HOME/Desktop}"
   mkdir -p "$DESKTOP_DIR"
-  DESKTOP_FILE="$DESKTOP_DIR/BIG_LOOK_POS.desktop"
+  DESKTOP_FILE="$DESKTOP_DIR/SKY_FASHION_POS.desktop"
   cat > "$DESKTOP_FILE" <<EOF
 [Desktop Entry]
 Type=Application
-Name=BIG LOOK POS Monitor
-Comment=Launch BIG LOOK Cashier Counter Monitor
+Name=SKY FASHION POS Monitor
+Comment=Launch SKY FASHION Cashier Counter Monitor
 Exec=bash "$SCRIPT_PATH"
 Terminal=true
 Categories=Office;
@@ -55,7 +55,7 @@ check_server() {
 }
 
 echo "========================================================"
-echo "   BIG LOOK PVT LTD - Linux Cashier Monitor Client"
+echo "   SKY FASHION - Linux Cashier Monitor Client"
 echo "========================================================"
 echo ""
 echo "Connecting to Main Shop Server: http://${SERVER_IP}:3000 ..."
@@ -63,7 +63,7 @@ echo "Connecting to Main Shop Server: http://${SERVER_IP}:3000 ..."
 if ! check_server "$SERVER_IP"; then
   echo ""
   echo "[WARNING] Could not reach Main Shop PC at http://${SERVER_IP}:3000"
-  echo "  1. Check that the Main Shop PC is turned on and BIG LOOK is running."
+  echo "  1. Check that the Main Shop PC is turned on and SKY FASHION is running."
   echo "  2. Make sure both PCs are on the same Shop Wi-Fi / LAN cable."
   echo "  3. On the Main Windows PC, run allow_lan_firewall.bat once as Administrator."
   echo ""

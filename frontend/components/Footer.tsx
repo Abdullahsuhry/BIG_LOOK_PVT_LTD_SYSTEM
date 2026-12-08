@@ -58,7 +58,7 @@ export default function Footer() {
         </div>
 
         <div className="mt-10 pt-6 border-t border-navy-900 flex flex-col md:flex-row items-center justify-between text-xs text-slate-500">
-          <p>&copy; 2026 BIG LOOK PVT LTD. All rights reserved.</p>
+          <p>&copy; 2026 Sky Fashion. All rights reserved.</p>
           <div className="flex items-center space-x-4 mt-4 md:mt-0">
             <span className="flex items-center space-x-1 text-emerald-500 font-medium">
               <ShieldCheck className="w-4 h-4" />

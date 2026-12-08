@@ -37,10 +37,10 @@ from backend.app.services.prediction_service import StockPredictionService
 @pytest.fixture
 def admin_user(db):
     """Provides an admin user object for testing."""
-    admin = db.query(User).filter(User.email == "admin@biglook.lk").first()
+    admin = db.query(User).filter(User.email == "admin@skyfashion.lk").first()
     if not admin:
         admin = User(
-            email="admin@biglook.lk",
+            email="admin@skyfashion.lk",
             full_name="Chief Executive Administrator",
             hashed_password=get_password_hash("AdminPass123!"),
             is_active=True,
@@ -109,7 +109,7 @@ def sample_setup(db):
     # Customer
     cust = db.query(Customer).first()
     if not cust:
-        user = User(email="customer.test@biglook.lk", full_name="Retail Buyer", hashed_password="pw", is_active=True)
+        user = User(email="customer.test@skyfashion.lk", full_name="Retail Buyer", hashed_password="pw", is_active=True)
         db.add(user)
         db.commit()
         cust = Customer(user_id=user.id, customer_type="RETAIL", credit_limit=50000.0, outstanding_balance=0.0)
@@ -409,7 +409,7 @@ def test_daily_summary_export_csv(db):
     today_str = datetime.date.today().isoformat()
     response = export_summary_csv(date=today_str, db=db)
     csv_text = response.body.decode("utf-8")
-    assert "BIG LOOK (PVT) LTD" in csv_text
+    assert "SKY FASHION" in csv_text
     assert "Total Gross Sales" in csv_text
     assert "Cost of Goods Sold (COGS)" in csv_text
     assert "Net Operating Profit" in csv_text
@@ -542,7 +542,7 @@ def test_bill_generation_and_sri_lanka_whatsapp_normalization(db, admin_user, sa
     assert bill["financials"]["subtotal"] == 500.0
     assert bill["financials"]["discount"] == 25.0
     assert bill["financials"]["total_amount"] == 475.0
-    assert "BIG LOOK" in bill["whatsapp_message"]
+    assert "SKY FASHION" in bill["whatsapp_message"]
     assert "475.00" in bill["whatsapp_message"]
     assert "https://wa.me/" in bill["whatsapp_link"]
 

@@ -91,7 +91,7 @@ class BillService:
             "payment_status": order.payment_status,
             "payment_method": order.payment_method,
             "company": {
-                "name": "BIG LOOK (PVT) LTD",
+                "name": "SKY FASHION",
                 "tagline": "Manufacturing, Retail Stationery & Apparel Distribution",
                 "address": "124 Industrial Zone, Biyagama, Sri Lanka",
                 "phone": "+94 11 211 1222 / +94 77 123 4567",
@@ -166,6 +166,6 @@ class BillService:
         if fin["balance_due"] > 0.01:
             lines.append(f"*Balance Due: Rs. {fin['balance_due']:,.2f}*")
         lines.append("--------------------------------")
-        lines.append("Thank you for choosing BIG LOOK PVT LTD!")
+        lines.append("Thank you for choosing SKY FASHION!")
         lines.append(f"Support: {bill['company']['phone']}")
         return "\n".join(lines)

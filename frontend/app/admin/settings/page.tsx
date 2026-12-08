@@ -18,7 +18,7 @@ import { apiRequest, downloadAuthenticatedFile } from "@/lib/api";
 
 export default function SettingsPage() {
   const [settingsData, setSettingsData] = useState<{ [key: string]: any }>({});
-  const [companyName, setCompanyName] = useState("BIG LOOK (PVT) LTD");
+  const [companyName, setCompanyName] = useState("SKY FASHION");
   const [currency, setCurrency] = useState("LKR");
   const [currencySymbol, setCurrencySymbol] = useState("Rs.");
   const [vatRate, setVatRate] = useState("8.0");

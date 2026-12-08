@@ -12,7 +12,7 @@ def test_ai_status(db):
     admin = db.query(User).filter(User.is_superuser == True).first()
     status = get_ai_status(current_user=admin)
     assert status["status"] == "OPERATIONAL"
-    assert status["assistant_name"] == "BIG LOOK AI BUSINESS ASSISTANT"
+    assert status["assistant_name"] == "SKY FASHION AI BUSINESS ASSISTANT"
 
 
 def test_ai_chat_invokes_structured_tools(db):

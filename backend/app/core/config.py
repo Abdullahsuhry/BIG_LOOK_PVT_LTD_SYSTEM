@@ -12,7 +12,7 @@ class Settings(BaseSettings):
         extra="ignore"
     )
 
-    PROJECT_NAME: str = "BIG LOOK PVT LTD Enterprise Management System"
+    PROJECT_NAME: str = "SKY FASHION Enterprise Management System"
     API_V1_STR: str = "/api/v1"
     SECRET_KEY: str = os.getenv("SECRET_KEY", "big-look-enterprise-secure-secret-key-2026-production-ready")
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 60 * 24  # 24 hours
@@ -39,8 +39,8 @@ class Settings(BaseSettings):
     SMTP_PASSWORD: Optional[str] = os.getenv("SMTP_PASSWORD", None)
     SMTP_TLS: bool = os.getenv("SMTP_TLS", "false").lower() == "true"
     SMTP_SSL: bool = os.getenv("SMTP_SSL", "false").lower() == "true"
-    EMAILS_FROM_EMAIL: EmailStr = os.getenv("EMAILS_FROM_EMAIL", "notifications@biglook.lk")
-    EMAILS_FROM_NAME: str = os.getenv("EMAILS_FROM_NAME", "BIG LOOK PVT LTD")
+    EMAILS_FROM_EMAIL: EmailStr = os.getenv("EMAILS_FROM_EMAIL", "notifications@skyfashion.lk")
+    EMAILS_FROM_NAME: str = os.getenv("EMAILS_FROM_NAME", "SKY FASHION")
     DEV_EMAIL_CAPTURE: bool = True  # Logs emails locally when SMTP is unavailable
 
     # Optional WhatsApp Business Cloud API Credentials (fallback to wa.me click-to-send when unset)
@@ -63,7 +63,7 @@ class Settings(BaseSettings):
     LICENSE_EXPIRES_AT: Optional[str] = os.getenv("LICENSE_EXPIRES_AT", None)  # ISO date e.g. 2026-12-31
     REMOTE_LICENSE_URL: Optional[str] = os.getenv("REMOTE_LICENSE_URL", None)
     DEVELOPER_NAME: str = os.getenv("DEVELOPER_NAME", "System Developer Support")
-    DEVELOPER_CONTACT: str = os.getenv("DEVELOPER_CONTACT", "+94 77 000 0000 / developer@biglook.lk")
+    DEVELOPER_CONTACT: str = os.getenv("DEVELOPER_CONTACT", "+94 77 000 0000 / developer@skyfashion.lk")
 
     # Storage & Uploads
     UPLOAD_DIR: str = os.getenv("UPLOAD_DIR", os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "..", "uploads")))

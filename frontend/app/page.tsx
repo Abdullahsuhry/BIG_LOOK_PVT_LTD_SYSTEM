@@ -115,7 +115,7 @@ export default function HomePage() {
                 </span>
               </h1>
               <p className="text-base sm:text-lg text-slate-300 leading-relaxed font-normal pt-2">
-                BIG LOOK PVT LTD brings together international textile procurement, automated CAD garment manufacturing, dynamic Bills of Materials (BOM), tiered wholesale volume pricing, and guaranteed delivery across all 25 districts of Sri Lanka.
+                SKY FASHION brings together international textile procurement, automated CAD garment manufacturing, dynamic Bills of Materials (BOM), tiered wholesale volume pricing, and guaranteed delivery across all 25 districts of Sri Lanka.
               </p>
             </div>
 
@@ -286,7 +286,7 @@ export default function HomePage() {
             </div>
             <div className="space-y-1.5">
               <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-gold-50 text-gold-700 border border-gold-200">
-                Big Look AI
+                Sky Fashion AI
               </span>
               <h3 className="font-bold text-base text-navy-950 pt-1">Intelligent Assistant</h3>
               <p className="text-xs text-slate-500 leading-relaxed">
@@ -477,7 +477,7 @@ export default function HomePage() {
                 Zero Middlemen Markups.
               </h2>
               <p className="text-sm text-slate-300 leading-relaxed font-normal">
-                By maintaining our own cutting, stitching, and finishing facilities in Sri Lanka, BIG LOOK PVT LTD gives commercial dealers and corporate enterprises direct access to certified export-grade manufacturing with strict quality standards.
+                By maintaining our own cutting, stitching, and finishing facilities in Sri Lanka, SKY FASHION gives commercial dealers and corporate enterprises direct access to certified export-grade manufacturing with strict quality standards.
               </p>
               
               <div className="space-y-2.5 pt-2 text-xs text-slate-200">

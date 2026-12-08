@@ -52,7 +52,7 @@ export default function DeveloperControlPage() {
   );
   const [expiresAt, setExpiresAt] = useState("");
   const [devName, setDevName] = useState("System Developer Support");
-  const [devContact, setDevContact] = useState("+94 77 000 0000 / developer@biglook.lk");
+  const [devContact, setDevContact] = useState("+94 77 000 0000 / developer@skyfashion.lk");
   const [feedback, setFeedback] = useState<{ type: "success" | "error"; text: string } | null>(null);
 
   const [terminals, setTerminals] = useState<ClientTerminal[]>([]);
@@ -227,7 +227,7 @@ export default function DeveloperControlPage() {
             </div>
             <div>
               <h1 className="text-lg font-bold text-white">Developer License Console</h1>
-              <p className="text-xs text-slate-400">Restricted access — BIG LOOK System Control</p>
+              <p className="text-xs text-slate-400">Restricted access — SKY FASHION System Control</p>
             </div>
           </div>
 

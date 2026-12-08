@@ -112,7 +112,7 @@ export default function BarcodeLabelsPage() {
               }`}
             >
               <div className="w-full">
-                <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">BIG LOOK PVT LTD</p>
+                <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">SKY FASHION</p>
                 <h4 className="font-extrabold text-xs text-navy-950 truncate mt-0.5">{item.name}</h4>
                 <p className="text-[10px] font-mono text-slate-500 font-bold">{item.sku}</p>
               </div>

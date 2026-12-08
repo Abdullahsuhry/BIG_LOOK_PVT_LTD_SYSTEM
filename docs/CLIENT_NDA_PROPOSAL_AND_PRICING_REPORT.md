@@ -1,8 +1,8 @@
 # COMMERCIAL SOFTWARE PROPOSAL, PAYMENT AGREEMENT & MUTUAL NON-DISCLOSURE AGREEMENT (NDA)
 
 **Prepared By:** **ApexLanka Tech Studio** (`apexlanka.lk`)  
-**Prepared For:** **BIG LOOK (PVT) LTD** ("Client")  
-**Project Name:** BIG LOOK Enterprise Retail POS, Factory Manufacturing, Smart Analytics & Distribution Platform  
+**Prepared For:** **SKY FASHION** ("Client")  
+**Project Name:** SKY FASHION Enterprise Retail POS, Factory Manufacturing, Smart Analytics & Distribution Platform  
 **Document Date:** December 3, 2026  
 **Governing Law & Jurisdiction:** Democratic Socialist Republic of Sri Lanka (Colombo)
 
@@ -18,7 +18,7 @@
 | **Deployment Model** | 100% On-Premise Shop LAN Server + Multi-OS Counter Clients (Windows & Linux) — Zero Mandatory Cloud Fees |
 | **Contact & Support** | `[Insert Phone / WhatsApp Number]` • `[billing@apexlanka.lk / support@apexlanka.lk]` |
 
-**ApexLanka Tech Studio** (`apexlanka.lk`) has engineered and customized the BIG LOOK Enterprise Platform to deliver fast offline counter billing, multi-monitor customer displays, barcode automation, factory production tracking, intelligent stock forecasting, and automated daily profit reconciliation tailored for Sri Lankan retail and manufacturing operations.
+**ApexLanka Tech Studio** (`apexlanka.lk`) has engineered and customized the SKY FASHION Enterprise Platform to deliver fast offline counter billing, multi-monitor customer displays, barcode automation, factory production tracking, intelligent stock forecasting, and automated daily profit reconciliation tailored for Sri Lankan retail and manufacturing operations.
 
 ---
 
@@ -40,7 +40,7 @@ Based on current Sri Lankan software agency, ERP vendor, and POS market benchmar
 
 ---
 
-### 2.2 Scope Included in the BIG LOOK System (35 Pages / 20+ Backend Modules)
+### 2.2 Scope Included in the SKY FASHION System (35 Pages / 20+ Backend Modules)
 
 Your custom-engineered system spans **Tier 2 to Tier 3 Enterprise ERP** capabilities and includes:
 
@@ -81,7 +81,7 @@ To keep enterprise technology affordable for Sri Lankan businesses while rewardi
 
 ## PART 3 — PAYMENT CONDITIONS & SOFTWARE LICENSE HOLD AGREEMENT
 
-This section governs the commercial terms between **ApexLanka Tech Studio (`apexlanka.lk`)** ("Developer / Provider") and **BIG LOOK (PVT) LTD** ("Client").
+This section governs the commercial terms between **ApexLanka Tech Studio (`apexlanka.lk`)** ("Developer / Provider") and **SKY FASHION** ("Client").
 
 ### 3.1 Agreed Contract Value & Payment Milestones
 
@@ -128,12 +128,12 @@ To protect milestone payments while safeguarding the Client's business continuit
 **THIS NON-DISCLOSURE AGREEMENT ("NDA")** is entered into on **`[Date]`**, by and between:
 
 1. **ApexLanka Tech Studio (`apexlanka.lk`)** *(or `[Individual Developer / Business Reg No & NIC]`)*, having its principal place of business at **`[Your Address, Sri Lanka]`** ("**Provider / Developer**"); and
-2. **BIG LOOK (PVT) LTD**, having its principal place of business at **`[Client Address, Sri Lanka]`** ("**Client**").
+2. **SKY FASHION**, having its principal place of business at **`[Client Address, Sri Lanka]`** ("**Client**").
 
 *(Each a "**Party**" and collectively the "**Parties**".)*
 
 ### 1. Purpose
-The Parties are engaging in software development, customization, installation, hardware/network integration, and ongoing technical support for the BIG LOOK Enterprise POS, Manufacturing & Distribution Platform ("**Purpose**"). During this engagement, each Party may disclose sensitive business, financial, and technical information to the other.
+The Parties are engaging in software development, customization, installation, hardware/network integration, and ongoing technical support for the SKY FASHION Enterprise POS, Manufacturing & Distribution Platform ("**Purpose**"). During this engagement, each Party may disclose sensitive business, financial, and technical information to the other.
 
 ### 2. Definition of Confidential Information
 "Confidential Information" includes all non-public information disclosed in any form (written, electronic, source code, database, or oral):
@@ -143,7 +143,7 @@ The Parties are engaging in software development, customization, installation, h
 ### 3. Confidentiality Obligations
 Each Receiving Party agrees that it shall:
 1. Hold all Confidential Information in strict confidence using at least the same degree of care it uses for its own sensitive records (and never less than reasonable care);
-2. Use Confidential Information **solely for the Purpose** of operating, maintaining, or supporting the BIG LOOK System;
+2. Use Confidential Information **solely for the Purpose** of operating, maintaining, or supporting the SKY FASHION System;
 3. **Not disclose, publish, sell, leak, or transfer** Confidential Information to any third party (including competing shops, freelance developers, or external vendors) without prior written consent;
 4. Restrict internal access strictly to authorized employees/directors who have a verified need to know and are bound by similar confidentiality duties;
 5. Never share administrative credentials, API tokens, or license keys outside authorized personnel.
@@ -157,7 +157,7 @@ Confidentiality obligations do not apply to information that:
 
 ### 5. Non-Competition & Anti-Resale Protection
 * **Client Undertaking:** The Client shall not copy, clone, decompile, share, or resell the Developer's software application, scripts, or UI/backend codebase to any other retail shop, garment factory, or third party.
-* **Developer Undertaking:** The Developer shall never share, sell, or leak BIG LOOK's customer lists, supplier details, dealer network, sales figures, or proprietary apparel designs/pricing to any third party or competitor. *(Retaining general reusable software engineering patterns without exposing Client data is permitted.)*
+* **Developer Undertaking:** The Developer shall never share, sell, or leak SKY FASHION's customer lists, supplier details, dealer network, sales figures, or proprietary apparel designs/pricing to any third party or competitor. *(Retaining general reusable software engineering patterns without exposing Client data is permitted.)*
 
 ### 6. Data Protection & Return / Destruction
 Upon written request or termination of services, the Developer shall assist the Client in exporting a clean backup (`big_look_backup_*.db` / CSV exports) of all Client business data and securely purge temporary copies of Client production databases held on Developer test machines once warranty/support concludes.
@@ -205,9 +205,9 @@ The Developer and Client confirm that the following items were demonstrated and 
 
 **IN WITNESS WHEREOF**, the Parties have reviewed, understood, and accepted the System Scope, Pricing Schedule, Payment Conditions, License Hold Terms, and Mutual Non-Disclosure Obligations on the date written below.
 
-| **FOR THE DEVELOPER / PROVIDER** | **FOR THE CLIENT (BIG LOOK PVT LTD)** |
+| **FOR THE DEVELOPER / PROVIDER** | **FOR THE CLIENT (SKY FASHION)** |
 | :--- | :--- |
-| **Company:** ApexLanka Tech Studio (`apexlanka.lk`) | **Company:** BIG LOOK (PVT) LTD |
+| **Company:** ApexLanka Tech Studio (`apexlanka.lk`) | **Company:** SKY FASHION |
 | **Authorized Name:** \_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_ | **Authorized Name:** \_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_ |
 | **Designation:** Founder / Lead Software Engineer | **Designation:** Director / Owner |
 | **NIC / Business Reg No:** \_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_ | **NIC / Company Reg No:** \_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_ |

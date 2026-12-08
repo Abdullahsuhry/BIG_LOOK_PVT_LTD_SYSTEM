@@ -1,8 +1,8 @@
 @echo off
-title BIG LOOK - Dual Monitor Kiosk Launcher
+title SKY FASHION - Dual Monitor Kiosk Launcher
 color 0e
 echo ========================================================
-echo   BIG LOOK PVT LTD - Dual-Monitor Shop Kiosk Launcher
+echo   SKY FASHION - Dual-Monitor Shop Kiosk Launcher
 echo ========================================================
 echo.
 

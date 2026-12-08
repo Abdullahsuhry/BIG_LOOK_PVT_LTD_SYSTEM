@@ -35,7 +35,7 @@ export default function AIAssistantDrawer() {
   const [messages, setMessages] = useState<Message[]>([
     {
       role: "assistant",
-      content: "Hello! I am the **BIG LOOK AI Business Assistant**. I can query real-time sales metrics, verify low stock raw materials and finished goods, audit unpaid dealer invoices, and suggest next week's factory manufacturing schedule. How can I assist you today?"
+      content: "Hello! I am the **SKY FASHION AI Business Assistant**. I can query real-time sales metrics, verify low stock raw materials and finished goods, audit unpaid dealer invoices, and suggest next week's factory manufacturing schedule. How can I assist you today?"
     }
   ]);
 
@@ -91,7 +91,7 @@ export default function AIAssistantDrawer() {
         className="fixed bottom-6 right-6 z-50 flex items-center space-x-2.5 px-4 py-3 rounded-full bg-navy-900 text-gold-400 border border-gold-400 shadow-2xl hover:scale-105 transition-transform"
       >
         <Sparkles className="w-5 h-5 text-gold-400 animate-pulse" />
-        <span className="font-bold text-xs uppercase tracking-wider text-white">BIG LOOK AI</span>
+        <span className="font-bold text-xs uppercase tracking-wider text-white">SKY FASHION AI</span>
       </button>
 
       {/* Slide-out Drawer */}
@@ -106,7 +106,7 @@ export default function AIAssistantDrawer() {
                   <Bot className="w-5 h-5 text-gold-400" />
                 </div>
                 <div>
-                  <h3 className="font-bold text-sm text-white">BIG LOOK AI Business Assistant</h3>
+                  <h3 className="font-bold text-sm text-white">SKY FASHION AI Business Assistant</h3>
                   <p className="text-[10px] text-gold-400 flex items-center space-x-1">
                     <span className="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
                     <span>Live Enterprise BI &bull; Read-Only Safe Tools</span>

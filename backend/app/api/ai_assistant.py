@@ -15,9 +15,9 @@ router = APIRouter()
 
 @router.get("/status")
 def get_ai_status(current_user: User = Depends(get_current_user)):
-    """Returns the operational status, provider model, and configuration of BIG LOOK AI."""
+    """Returns the operational status, provider model, and configuration of SKY FASHION AI."""
     return {
-        "assistant_name": "BIG LOOK AI BUSINESS ASSISTANT",
+        "assistant_name": "SKY FASHION AI BUSINESS ASSISTANT",
         "provider": settings.AI_PROVIDER,
         "model": settings.AI_MODEL,
         "is_api_key_configured": bool(settings.AI_API_KEY),
@@ -33,7 +33,7 @@ def chat_with_assistant(
     current_user: User = Depends(require_permission("ai:access"))
 ):
     """
-    Submits a natural language inquiry to BIG LOOK AI.
+    Submits a natural language inquiry to SKY FASHION AI.
     Executes authorized read-only business tools and formats insights.
     """
     session_id = data.session_id or f"ai-session-{current_user.id}-{int(datetime.now(timezone.utc).timestamp())}"

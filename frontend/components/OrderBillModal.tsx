@@ -485,7 +485,7 @@ export default function OrderBillModal({
                   </div>
 
                   <div className="text-center border-t border-dashed border-slate-300 pt-2 text-[10px] text-slate-500">
-                    <p>Thank you for choosing BIG LOOK!</p>
+                    <p>Thank you for choosing SKY FASHION!</p>
                   </div>
                 </div>
               )}

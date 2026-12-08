@@ -764,7 +764,7 @@ export default function POSCashierPage() {
         <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4">
           <div className="print-only-receipt bg-white rounded-2xl max-w-sm w-full p-6 space-y-4 shadow-2xl text-navy-950">
             <div className="text-center space-y-1 border-b border-dashed border-slate-300 pb-3">
-              <h2 className="font-extrabold text-lg tracking-wider">BIG LOOK (PVT) LTD</h2>
+              <h2 className="font-extrabold text-lg tracking-wider">SKY FASHION</h2>
               <p className="text-[10px] text-slate-500">Retail Stationery &amp; Apparel POS</p>
               <p className="text-[10px] text-slate-400">Receipt: #{completedOrder.order_number}</p>
               <p className="text-[10px] text-slate-400">
@@ -822,7 +822,7 @@ export default function POSCashierPage() {
             </div>
 
             <div className="text-center pt-3 border-t border-dashed border-slate-300 text-[10px] text-slate-400">
-              <p>Thank you for shopping with BIG LOOK!</p>
+              <p>Thank you for shopping with SKY FASHION!</p>
               <p>Returns accepted within 7 days with valid receipt.</p>
             </div>
 

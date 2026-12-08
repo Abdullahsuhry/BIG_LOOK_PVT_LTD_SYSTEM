@@ -83,7 +83,7 @@ export default function DealersApplicationPage() {
           </div>
           <h1 className="text-2xl font-extrabold text-navy-950">Application Submitted for Review</h1>
           <p className="text-sm text-slate-600 leading-relaxed">
-            Thank you for applying to join the BIG LOOK PVT LTD wholesale distribution network. Your business registration details will be reviewed by our commercial executive committee within 24 hours.
+            Thank you for applying to join the SKY FASHION wholesale distribution network. Your business registration details will be reviewed by our commercial executive committee within 24 hours.
           </p>
           <div className="p-4 bg-slate-50 rounded-xl text-xs text-slate-500 text-left border">
             <p><strong>Registered Business:</strong> {businessName}</p>

@@ -55,7 +55,7 @@ class EmailService:
 
         # Print dispatch log prominently to backend console
         print(f"\n=======================================================", flush=True)
-        print(f"[BIG LOOK EMAIL DISPATCH]", flush=True)
+        print(f"[SKY FASHION EMAIL DISPATCH]", flush=True)
         print(f"Target:  {to_email}", flush=True)
         print(f"Subject: {subject}", flush=True)
         if self.dev_capture and (self.smtp_host in ["localhost", "127.0.0.1"] and not self.smtp_user):
@@ -94,12 +94,12 @@ class EmailService:
     def send_otp_email(self, to_email: str, otp_code: str, purpose: str = "first_login") -> bool:
         """Sends a 6-digit OTP email."""
         purpose_title = "Account Setup & Activation" if purpose == "first_login" else "Security Verification"
-        subject = f"BIG LOOK PVT LTD - Your OTP Code: {otp_code}"
+        subject = f"SKY FASHION - Your OTP Code: {otp_code}"
         
         html_body = f"""
         <div style="font-family: Arial, sans-serif; max-width: 600px; margin: auto; padding: 20px; border: 1px solid #e0e0e0; border-radius: 8px;">
             <div style="background-color: #0b1a30; padding: 15px; border-radius: 6px; text-align: center;">
-                <h1 style="color: #d4af37; margin: 0; font-size: 24px; letter-spacing: 1px;">BIG LOOK PVT LTD</h1>
+                <h1 style="color: #d4af37; margin: 0; font-size: 24px; letter-spacing: 1px;">SKY FASHION</h1>
                 <p style="color: #ffffff; margin: 5px 0 0 0; font-size: 13px;">ENTERPRISE MANAGEMENT SYSTEM</p>
             </div>
             <div style="padding: 20px 0;">
@@ -114,11 +114,11 @@ class EmailService:
                     </span>
                 </div>
                 <p style="color: #888888; font-size: 12px;">
-                    If you did not request this OTP, please contact the BIG LOOK security team immediately.
+                    If you did not request this OTP, please contact the SKY FASHION security team immediately.
                 </p>
             </div>
             <div style="border-top: 1px solid #eeeeee; padding-top: 15px; text-align: center; color: #999999; font-size: 11px;">
-                &copy; 2026 BIG LOOK PVT LTD. Sri Lanka. All Rights Reserved.
+                &copy; 2026 SKY FASHION. Sri Lanka. All Rights Reserved.
             </div>
         </div>
         """
@@ -138,7 +138,7 @@ class EmailService:
         admin_order_link: str
     ) -> bool:
         """Sends comprehensive new order alert to primary administrator."""
-        subject = f"NEW ORDER RECEIVED [{order_number}] - BIG LOOK PVT LTD"
+        subject = f"NEW ORDER RECEIVED [{order_number}] - SKY FASHION"
         
         items_html = "".join([
             f"<tr>"
@@ -153,7 +153,7 @@ class EmailService:
         html_body = f"""
         <div style="font-family: Arial, sans-serif; max-width: 650px; margin: auto; padding: 20px; border: 1px solid #e0e0e0; border-radius: 8px;">
             <div style="background-color: #0b1a30; padding: 15px; border-radius: 6px; text-align: center;">
-                <h1 style="color: #d4af37; margin: 0; font-size: 22px;">BIG LOOK PVT LTD</h1>
+                <h1 style="color: #d4af37; margin: 0; font-size: 22px;">SKY FASHION</h1>
                 <p style="color: #ffffff; margin: 4px 0 0 0; font-size: 13px;">NEW ORDER NOTIFICATION</p>
             </div>
             
@@ -194,7 +194,7 @@ class EmailService:
             </div>
             
             <div style="border-top: 1px solid #eeeeee; padding-top: 15px; text-align: center; color: #999999; font-size: 11px;">
-                Automated System Message &bull; BIG LOOK PVT LTD Enterprise Logistics
+                Automated System Message &bull; SKY FASHION Enterprise Logistics
             </div>
         </div>
         """
@@ -214,7 +214,7 @@ class EmailService:
         order_datetime: str
     ) -> bool:
         """Sends customer an immediate order receipt & confirmation with item breakdown."""
-        subject = f"Order Confirmation [{order_number}] - Thank you for choosing BIG LOOK PVT LTD"
+        subject = f"Order Confirmation [{order_number}] - Thank you for choosing SKY FASHION"
 
         items_html = "".join([
             f"<tr>"
@@ -231,7 +231,7 @@ class EmailService:
         html_body = f"""
         <div style="font-family: Arial, sans-serif; max-width: 650px; margin: auto; padding: 20px; border: 1px solid #e0e0e0; border-radius: 8px;">
             <div style="background-color: #0b1a30; padding: 18px; border-radius: 6px; text-align: center;">
-                <h1 style="color: #d4af37; margin: 0; font-size: 24px; letter-spacing: 1px;">BIG LOOK PVT LTD</h1>
+                <h1 style="color: #d4af37; margin: 0; font-size: 24px; letter-spacing: 1px;">SKY FASHION</h1>
                 <p style="color: #ffffff; margin: 5px 0 0 0; font-size: 13px;">ORDER CONFIRMATION RECEIPT</p>
             </div>
 
@@ -281,7 +281,7 @@ class EmailService:
             </div>
 
             <div style="border-top: 1px solid #eeeeee; padding-top: 15px; text-align: center; color: #999999; font-size: 11px;">
-                &copy; 2026 BIG LOOK PVT LTD &bull; Island-Wide Distribution &bull; Sri Lanka
+                &copy; 2026 SKY FASHION &bull; Island-Wide Distribution &bull; Sri Lanka
             </div>
         </div>
         """
@@ -296,7 +296,7 @@ class EmailService:
         notes: Optional[str] = None
     ) -> bool:
         """Sends customer notification when order status progresses."""
-        subject = f"Order #{order_number} Update: {new_status} - BIG LOOK PVT LTD"
+        subject = f"Order #{order_number} Update: {new_status} - SKY FASHION"
         name_greeting = f"Dear {customer_name}," if customer_name else "Dear Valued Customer,"
 
         status_descriptions = {
@@ -306,7 +306,7 @@ class EmailService:
             "READY_FOR_DISPATCH": "Your parcel is staged at our distribution dock for island-wide courier handover.",
             "DISPATCHED": "Your order has been dispatched from our central warehouse and is now on route to your delivery district.",
             "IN_TRANSIT": "Your consignment is out for delivery with our regional distribution fleet.",
-            "DELIVERED": "Your order has been delivered successfully. Thank you for partnering with BIG LOOK PVT LTD!",
+            "DELIVERED": "Your order has been delivered successfully. Thank you for partnering with SKY FASHION!",
             "CANCELLED": "Your order has been cancelled. Any pre-allocated inventory has been returned."
         }
         status_info = status_descriptions.get(new_status, f"Your order status has changed to {new_status}.")
@@ -315,7 +315,7 @@ class EmailService:
         html_body = f"""
         <div style="font-family: Arial, sans-serif; max-width: 600px; margin: auto; padding: 20px; border: 1px solid #e0e0e0; border-radius: 8px;">
             <div style="background-color: #0b1a30; padding: 16px; text-align: center; border-radius: 6px;">
-                <h2 style="color: #d4af37; margin: 0; font-size: 22px;">BIG LOOK PVT LTD</h2>
+                <h2 style="color: #d4af37; margin: 0; font-size: 22px;">SKY FASHION</h2>
                 <p style="color: #ffffff; margin: 4px 0 0 0; font-size: 12px;">ORDER STATUS UPDATE NOTIFICATION</p>
             </div>
             <div style="padding: 20px 0;">
@@ -339,7 +339,7 @@ class EmailService:
                     </a>
                 </div>
 
-                <p style="color: #64748b; font-size: 13px;">Thank you for choosing BIG LOOK PVT LTD.</p>
+                <p style="color: #64748b; font-size: 13px;">Thank you for choosing SKY FASHION.</p>
             </div>
             <div style="border-top: 1px solid #eeeeee; padding-top: 15px; text-align: center; color: #999999; font-size: 11px;">
                 Automated System Message &bull; Island-Wide Distribution &bull; Sri Lanka
@@ -351,11 +351,11 @@ class EmailService:
     def send_dealer_approval_email(self, to_email: str, business_name: str, is_approved: bool) -> bool:
         """Notifies dealer applicant upon admin approval decision."""
         status_text = "Approved" if is_approved else "Reviewed"
-        subject = f"Dealer Account Application {status_text} - BIG LOOK PVT LTD"
+        subject = f"Dealer Account Application {status_text} - SKY FASHION"
         html_body = f"""
         <div style="font-family: Arial, sans-serif; max-width: 600px; margin: auto; padding: 20px; border: 1px solid #e0e0e0; border-radius: 8px;">
             <div style="background-color: #0b1a30; padding: 15px; text-align: center; border-radius: 6px;">
-                <h2 style="color: #d4af37; margin: 0;">BIG LOOK PVT LTD</h2>
+                <h2 style="color: #d4af37; margin: 0;">SKY FASHION</h2>
             </div>
             <div style="padding: 20px 0;">
                 <p>Dear {business_name},</p>
@@ -375,19 +375,19 @@ class EmailService:
     ) -> bool:
         """Sends official corporate welcome email with login credentials to newly provisioned employee."""
         roles_str = ", ".join(roles) if roles else "Staff Member"
-        subject = f"BIG LOOK PVT LTD - Welcome & Corporate Login Credentials"
+        subject = f"SKY FASHION - Welcome & Corporate Login Credentials"
         
         html_body = f"""
         <div style="font-family: Arial, sans-serif; max-width: 600px; margin: auto; padding: 20px; border: 1px solid #e0e0e0; border-radius: 8px;">
             <div style="background-color: #0b1a30; padding: 18px; border-radius: 6px; text-align: center;">
-                <h1 style="color: #d4af37; margin: 0; font-size: 24px; letter-spacing: 1px;">BIG LOOK PVT LTD</h1>
+                <h1 style="color: #d4af37; margin: 0; font-size: 24px; letter-spacing: 1px;">SKY FASHION</h1>
                 <p style="color: #ffffff; margin: 6px 0 0 0; font-size: 13px;">OFFICIAL ENTERPRISE ONBOARDING</p>
             </div>
             
             <div style="padding: 24px 0;">
                 <p style="color: #1e293b; font-size: 16px;">Dear <strong>{full_name}</strong>,</p>
                 <p style="color: #475569; font-size: 14px; line-height: 1.6;">
-                    An enterprise account has been provisioned for you by the <strong>Chief Executive Administrator</strong> of BIG LOOK PVT LTD.
+                    An enterprise account has been provisioned for you by the <strong>Chief Executive Administrator</strong> of SKY FASHION.
                 </p>
                 
                 <div style="background-color: #f8fafc; border: 1px solid #cbd5e1; border-left: 4px solid #d4af37; border-radius: 6px; padding: 16px; margin: 20px 0;">
@@ -420,7 +420,7 @@ class EmailService:
             </div>
 
             <div style="border-top: 1px solid #eeeeee; padding-top: 15px; text-align: center; color: #999999; font-size: 11px;">
-                &copy; 2026 BIG LOOK PVT LTD &bull; Manufacturing & Island-Wide Distribution &bull; Sri Lanka
+                &copy; 2026 SKY FASHION &bull; Manufacturing & Island-Wide Distribution &bull; Sri Lanka
             </div>
         </div>
         """
@@ -442,13 +442,13 @@ class EmailService:
         notes: Optional[str] = None
     ) -> bool:
         """Notifies the Chief Executive Administrator when an order payment is successfully recorded or approved."""
-        subject = f"[PAYMENT CONFIRMED] LKR {float(amount_paid):,.2f} for Order #{order_number} ({payment_method}) - BIG LOOK PVT LTD"
+        subject = f"[PAYMENT CONFIRMED] LKR {float(amount_paid):,.2f} for Order #{order_number} ({payment_method}) - SKY FASHION"
         admin_link = "http://localhost:3000/admin/orders"
 
         html_body = f"""
         <div style="font-family: Arial, sans-serif; max-width: 620px; margin: auto; padding: 20px; border: 1px solid #e0e0e0; border-radius: 8px;">
             <div style="background-color: #0b1a30; padding: 18px; border-radius: 6px; text-align: center;">
-                <h1 style="color: #d4af37; margin: 0; font-size: 22px;">BIG LOOK PVT LTD</h1>
+                <h1 style="color: #d4af37; margin: 0; font-size: 22px;">SKY FASHION</h1>
                 <p style="color: #ffffff; margin: 5px 0 0 0; font-size: 12px; letter-spacing: 1px;">FINANCIAL PAYMENT NOTIFICATION &bull; CHIEF EXECUTIVE ALERT</p>
             </div>
             
@@ -503,7 +503,7 @@ class EmailService:
             </div>
 
             <div style="border-top: 1px solid #eeeeee; padding-top: 15px; text-align: center; color: #999999; font-size: 11px;">
-                &copy; 2026 BIG LOOK PVT LTD &bull; Financial Audit System &bull; Sri Lanka
+                &copy; 2026 SKY FASHION &bull; Financial Audit System &bull; Sri Lanka
             </div>
         </div>
         """
@@ -522,7 +522,7 @@ class EmailService:
         reference_number: Optional[str] = None
     ) -> bool:
         """Sends official Thank You and payment receipt confirmation email to the user / customer."""
-        subject = f"Payment Receipt & Confirmation: Order #{order_number} - BIG LOOK PVT LTD"
+        subject = f"Payment Receipt & Confirmation: Order #{order_number} - SKY FASHION"
         name_greeting = f"Dear {customer_name}," if customer_name else "Dear Valued Customer,"
         tracking_link = f"http://localhost:3000/tracking?order={order_number}"
 
@@ -531,7 +531,7 @@ class EmailService:
         html_body = f"""
         <div style="font-family: Arial, sans-serif; max-width: 600px; margin: auto; padding: 20px; border: 1px solid #e0e0e0; border-radius: 8px;">
             <div style="background-color: #0b1a30; padding: 18px; border-radius: 6px; text-align: center;">
-                <h1 style="color: #d4af37; margin: 0; font-size: 22px;">BIG LOOK PVT LTD</h1>
+                <h1 style="color: #d4af37; margin: 0; font-size: 22px;">SKY FASHION</h1>
                 <p style="color: #ffffff; margin: 5px 0 0 0; font-size: 12px; letter-spacing: 1px;">OFFICIAL PAYMENT RECEIPT & CONFIRMATION</p>
             </div>
             
@@ -584,7 +584,7 @@ class EmailService:
             </div>
 
             <div style="border-top: 1px solid #eeeeee; padding-top: 15px; text-align: center; color: #999999; font-size: 11px;">
-                &copy; 2026 BIG LOOK PVT LTD &bull; Manufacturing & Island-Wide Distribution &bull; Sri Lanka
+                &copy; 2026 SKY FASHION &bull; Manufacturing & Island-Wide Distribution &bull; Sri Lanka
             </div>
         </div>
         """

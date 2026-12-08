@@ -27,14 +27,14 @@ export default function BrandLogo({
 
   return (
     <div className={`flex ${isVertical ? "flex-col items-center text-center space-y-3" : "items-center space-x-3.5"} ${className}`}>
-      {/* Official Rounded Hexagon Shield Brand Icon */}
+      {/* Official Brand Icon */}
       <div 
-        className={`${sizeConfig.box} relative overflow-hidden rounded-2xl border-2 border-gold-400/80 shadow-lg bg-red-600 p-0.5 shrink-0 transition-transform duration-300 hover:scale-105 flex items-center justify-center`}
-        title="BIG LOOK PVT LTD"
+        className={`${sizeConfig.box} relative overflow-hidden rounded-2xl border-2 border-gold-400/80 shadow-lg bg-navy-900 p-0.5 shrink-0 transition-transform duration-300 hover:scale-105 flex items-center justify-center`}
+        title="Sky Fashion Shop"
       >
         <img
           src="/logo.png"
-          alt="BIG LOOK PVT LTD"
+          alt="Sky Fashion"
           className="w-full h-full object-contain rounded-xl"
           width={sizeConfig.img}
           height={sizeConfig.img}
@@ -45,14 +45,14 @@ export default function BrandLogo({
         <div className="leading-tight">
           <div className={`flex items-center space-x-1.5 ${isVertical ? "justify-center" : ""}`}>
             <span className={`font-black tracking-wider uppercase font-serif ${sizeConfig.textTitle} ${lightText ? "text-white" : "text-navy-950"}`}>
-              BIG LOOK
+              SKY FASHION
             </span>
             <span className="text-[10px] px-1.5 py-0.5 rounded bg-gold-400/20 text-gold-500 font-extrabold border border-gold-400/40">
-              PVT LTD
+              SHOP
             </span>
           </div>
           <p className={`${sizeConfig.textSub} uppercase tracking-widest font-semibold ${lightText ? "text-slate-400" : "text-slate-500"} ${isVertical ? "mt-0.5" : ""}`}>
-            Manufacturing &bull; Island Distribution
+            Apparel &bull; Retail &bull; Smart POS
           </p>
         </div>
       )}

@@ -135,7 +135,7 @@ class AuthService:
 
         # Print prominently to backend server console
         print(f"\n=======================================================", flush=True)
-        print(f"[BIG LOOK OTP DISPATCH] Target: {email} | Code: {plain_otp}", flush=True)
+        print(f"[SKY FASHION OTP DISPATCH] Target: {email} | Code: {plain_otp}", flush=True)
         print(f"=======================================================\n", flush=True)
 
         if settings.DEV_EMAIL_CAPTURE:
@@ -369,7 +369,7 @@ class AuthService:
 
         # Print dispatch log prominently to backend console
         print(f"\n=======================================================", flush=True)
-        print(f"[BIG LOOK 2FA LOGIN OTP] Target: {user.email} | Code: {plain_otp}", flush=True)
+        print(f"[SKY FASHION 2FA LOGIN OTP] Target: {user.email} | Code: {plain_otp}", flush=True)
         print(f"=======================================================\n", flush=True)
 
         msg = f"A secure 6-digit verification code has been dispatched to {user.email}."

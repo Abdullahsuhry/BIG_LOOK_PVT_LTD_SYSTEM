@@ -3,9 +3,9 @@ import "./globals.css";
 import AppShell from "@/components/AppShell";
 
 export const metadata: Metadata = {
-  title: "BIG LOOK PVT LTD | Enterprise Manufacturing, POS & Distribution",
+  title: "Sky Fashion | Enterprise Retail, POS & Inventory Platform",
   description:
-    "Centralized supply chain, shop counter POS terminal, smart stock prediction, and island-wide Sri Lanka distribution platform.",
+    "Sky Fashion shop counter POS terminal, smart stock prediction, apparel analytics, and multi-monitor retail management platform.",
 };
 
 export default function RootLayout({

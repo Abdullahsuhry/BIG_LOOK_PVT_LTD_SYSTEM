@@ -523,7 +523,7 @@ export default function AdminUsersPage() {
                   required
                   value={newEmail}
                   onChange={(e) => setNewEmail(e.target.value)}
-                  placeholder="e.g. sunil.p@biglook.lk"
+                  placeholder="e.g. sunil.p@skyfashion.lk"
                   className="w-full px-3.5 py-2.5 rounded-lg border border-slate-200 focus:outline-none focus:border-navy-900"
                 />
               </div>

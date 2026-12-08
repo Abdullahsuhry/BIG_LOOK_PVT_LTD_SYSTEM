@@ -1,8 +1,8 @@
 @echo off
-title BIG LOOK - Cashier Counter Monitor Client
+title SKY FASHION - Cashier Counter Monitor Client
 color 0a
 echo ========================================================
-echo    BIG LOOK PVT LTD - Cashier Counter Monitor Client
+echo    SKY FASHION - Cashier Counter Monitor Client
 echo    (Copy this single file to ANY other Cashier PC)
 echo ========================================================
 echo.
@@ -25,7 +25,7 @@ if %errorlevel% equ 0 goto LAUNCH_POS
 
 echo.
 echo [WARNING] Could not reach Main Shop PC at http://%SERVER_IP%:3000
-echo   1. Check that the Main Shop PC is turned on and BIG LOOK is running.
+echo   1. Check that the Main Shop PC is turned on and SKY FASHION is running.
 echo   2. Make sure both PCs are on the same Shop Wi-Fi / LAN cable.
 echo   3. On the Main PC, run allow_lan_firewall.bat once as Administrator.
 echo.

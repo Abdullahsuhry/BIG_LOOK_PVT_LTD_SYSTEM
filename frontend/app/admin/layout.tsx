@@ -218,7 +218,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
             {!collapsed && (
               <div className="overflow-hidden">
                 <p className="text-xs font-bold text-white truncate">{user?.full_name || "Admin"}</p>
-                <p className="text-[10px] text-slate-400 truncate">{user?.email || "admin@biglook.lk"}</p>
+                <p className="text-[10px] text-slate-400 truncate">{user?.email || "admin@skyfashion.lk"}</p>
               </div>
             )}
           </div>

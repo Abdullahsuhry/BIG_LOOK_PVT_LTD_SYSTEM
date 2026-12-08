@@ -150,7 +150,7 @@ function RegisterForm() {
         <div className="text-center flex flex-col items-center">
           <BrandLogo size="lg" orientation="vertical" lightText={false} />
           <h2 className="text-xl font-extrabold text-navy-950 mt-3">Create an Account</h2>
-          <p className="text-xs text-slate-500">Join BIG LOOK PVT LTD for premium apparel and island-wide distribution</p>
+          <p className="text-xs text-slate-500">Join SKY FASHION for premium apparel and island-wide distribution</p>
         </div>
 
         {/* Account Type Selector */}

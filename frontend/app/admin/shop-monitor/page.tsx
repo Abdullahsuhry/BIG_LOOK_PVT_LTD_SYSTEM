@@ -407,7 +407,7 @@ export default function ShopMonitorSetupPage() {
       {printingTest && (
         <div className="print-only-receipt bg-white p-4 text-navy-950 text-xs">
           <div className="text-center border-b border-dashed border-black pb-2">
-            <h3 className="font-black text-base">BIG LOOK (PVT) LTD</h3>
+            <h3 className="font-black text-base">SKY FASHION</h3>
             <p className="text-[10px]">80mm Thermal Printer Alignment Test</p>
             <p className="text-[10px]">{new Date().toLocaleString()}</p>
           </div>

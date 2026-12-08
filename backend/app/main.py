@@ -136,7 +136,7 @@ app.add_middleware(
 @app.get("/")
 def root():
     return {
-        "company": "BIG LOOK PVT LTD",
+        "company": "SKY FASHION",
         "system": "Enterprise Manufacturing, Inventory, B2B Ordering & Distribution Management Platform",
         "status": "OPERATIONAL",
         "version": "1.0.0",
@@ -173,7 +173,7 @@ app.include_router(settings_api.router, prefix=f"{settings.API_V1_STR}/settings"
 app.include_router(license_api.router, prefix=f"{settings.API_V1_STR}/system/license", tags=["Developer License Control"])
 app.include_router(terminals_api.router, prefix=f"{settings.API_V1_STR}/system/terminals", tags=["Client Terminal & Monitor Control"])
 app.include_router(notifications.router, prefix=f"{settings.API_V1_STR}/notifications", tags=["Notifications & Live Alerts"])
-app.include_router(ai_assistant.router, prefix=f"{settings.API_V1_STR}/ai", tags=["BIG LOOK AI Assistant"])
+app.include_router(ai_assistant.router, prefix=f"{settings.API_V1_STR}/ai", tags=["SKY FASHION AI Assistant"])
 
 # Mount Static File Uploads Directory
 os.makedirs(os.path.join(settings.UPLOAD_DIR, "products"), exist_ok=True)

@@ -102,7 +102,7 @@ export default function CustomerPOSDisplayPage() {
             <h1 className="text-4xl sm:text-6xl font-black tracking-tight leading-tight">
               Welcome to{" "}
               <span className="text-transparent bg-clip-text bg-gradient-to-r from-gold-300 via-gold-400 to-amber-200">
-                BIG LOOK
+                SKY FASHION
               </span>
             </h1>
 
@@ -170,7 +170,7 @@ export default function CustomerPOSDisplayPage() {
             </div>
 
             <p className="text-xs text-slate-400">
-              We appreciate your business at BIG LOOK PVT LTD. Have a wonderful day!
+              We appreciate your business at SKY FASHION. Have a wonderful day!
             </p>
           </div>
         ) : (
@@ -251,7 +251,7 @@ export default function CustomerPOSDisplayPage() {
 
       {/* Footer Strip */}
       <footer className="relative z-10 px-8 py-3 border-t border-navy-900 text-xs text-slate-500 flex items-center justify-between">
-        <span>BIG LOOK (PVT) LTD &bull; Sri Lanka</span>
+        <span>SKY FASHION &bull; Sri Lanka</span>
         <span>Press F11 for True Kiosk Fullscreen</span>
       </footer>
     </div>

@@ -1,8 +1,8 @@
 @echo off
-title BIG LOOK - Allow Other Cashier PCs Over Shop LAN (Port 3000)
+title SKY FASHION - Allow Other Cashier PCs Over Shop LAN (Port 3000)
 color 0e
 echo ========================================================
-echo   BIG LOOK PVT LTD - Windows Firewall LAN Rule Installer
+echo   SKY FASHION - Windows Firewall LAN Rule Installer
 echo   Allows other shop Cashier PCs to connect to Port 3000
 echo ========================================================
 echo.
@@ -16,8 +16,8 @@ if %errorlevel% neq 0 (
     exit /b 1
 )
 
-netsh advfirewall firewall delete rule name="BIG LOOK POS Counter (Port 3000)" >nul 2>&1
-netsh advfirewall firewall add rule name="BIG LOOK POS Counter (Port 3000)" dir=in action=allow protocol=TCP localport=3000 profile=any
+netsh advfirewall firewall delete rule name="SKY FASHION POS Counter (Port 3000)" >nul 2>&1
+netsh advfirewall firewall add rule name="SKY FASHION POS Counter (Port 3000)" dir=in action=allow protocol=TCP localport=3000 profile=any
 
 if %errorlevel% equ 0 (
     echo.
