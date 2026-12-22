@@ -19,14 +19,16 @@ router = APIRouter()
 
 
 class ReturnItemInput(BaseModel):
-    product_id: int
+    product_id: Optional[int] = None
+    item_code: Optional[str] = None  # SKU, barcode, or numeric product ID
     quantity: int
-    unit_price: Decimal
+    unit_price: Optional[Decimal] = None
     condition: str = "NEW"  # NEW, RESELLABLE, DAMAGED, DEFECTIVE
 
 
 class ReturnCreateRequest(BaseModel):
-    order_id: int
+    order_id: Optional[int] = None
+    bill_number: Optional[str] = None  # Bill / Order # or Invoice #
     customer_id: Optional[int] = None
     return_date: Optional[datetime.date] = None
     reason: str
@@ -135,6 +137,35 @@ def lookup_orders_for_return(
     return [_serialize_lookup_order(db, o) for o in orders]
 
 
+@router.get("/lookup-item")
+def lookup_item_for_return(
+    code: str = Query(..., min_length=1),
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
+):
+    """Looks up a product by SKU, barcode, product ID, or partial name for return & restock."""
+    clean = code.strip()
+    conditions = [
+        Product.sku.ilike(clean),
+        Product.barcode.ilike(clean),
+        Product.name.ilike(f"%{clean}%"),
+    ]
+    if clean.isdigit():
+        conditions.append(Product.id == int(clean))
+
+    prod = db.query(Product).filter(or_(*conditions)).first()
+    if not prod:
+        raise HTTPException(status_code=404, detail=f"No product found matching '{clean}'.")
+
+    return {
+        "product_id": prod.id,
+        "product_name": prod.name,
+        "sku": prod.sku,
+        "barcode": prod.barcode,
+        "unit_price": float(prod.retail_price),
+    }
+
+
 @router.get("")
 def list_returns(
     status: Optional[str] = None,
@@ -232,31 +263,75 @@ def create_order_return(
     if not payload.reason or not payload.reason.strip():
         raise HTTPException(status_code=400, detail="Please enter a reason for the return.")
 
-    order = (
-        db.query(Order)
-        .options(joinedload(Order.items))
-        .filter(Order.id == payload.order_id)
-        .first()
-    )
+    order = None
+    if payload.order_id:
+        order = (
+            db.query(Order)
+            .options(joinedload(Order.items))
+            .filter(Order.id == payload.order_id)
+            .first()
+        )
+    elif payload.bill_number and payload.bill_number.strip():
+        clean_bill = payload.bill_number.strip()
+        order = (
+            db.query(Order)
+            .options(joinedload(Order.items))
+            .filter(Order.order_number.ilike(clean_bill))
+            .first()
+        )
+        if not order:
+            inv = db.query(Invoice).filter(Invoice.invoice_number.ilike(clean_bill)).first()
+            if inv:
+                order = (
+                    db.query(Order)
+                    .options(joinedload(Order.items))
+                    .filter(Order.id == inv.order_id)
+                    .first()
+                )
+
     if not order:
-        raise HTTPException(status_code=404, detail="Order / Bill not found")
+        raise HTTPException(status_code=404, detail="Bill / Order number not found.")
 
     order_qty_map: Dict[int, int] = {}
+    order_price_map: Dict[int, Decimal] = {}
     for oi in order.items:
         order_qty_map[oi.product_id] = order_qty_map.get(oi.product_id, 0) + int(oi.quantity)
+        order_price_map[oi.product_id] = Decimal(str(oi.unit_price))
 
     already_returned = _already_returned_by_product(db, order.id)
 
+    resolved_items = []
     for it in payload.items:
         if it.quantity <= 0:
             raise HTTPException(status_code=400, detail="Return quantity must be greater than zero.")
-        if it.product_id in order_qty_map:
-            max_allowed = order_qty_map[it.product_id] - already_returned.get(it.product_id, 0)
+
+        prod = None
+        if it.product_id:
+            prod = db.query(Product).filter(Product.id == it.product_id).first()
+        elif it.item_code and it.item_code.strip():
+            clean_code = it.item_code.strip()
+            conds = [Product.sku.ilike(clean_code), Product.barcode.ilike(clean_code)]
+            if clean_code.isdigit():
+                conds.append(Product.id == int(clean_code))
+            prod = db.query(Product).filter(or_(*conds)).first()
+
+        if not prod:
+            raise HTTPException(status_code=404, detail="Return item product not found.")
+
+        if prod.id in order_qty_map:
+            max_allowed = order_qty_map[prod.id] - already_returned.get(prod.id, 0)
             if it.quantity > max_allowed:
                 raise HTTPException(
                     status_code=400,
-                    detail=f"Cannot return {it.quantity} units of product #{it.product_id}; only {max(0, max_allowed)} unit(s) remaining on {order.order_number}."
+                    detail=f"Cannot return {it.quantity} units of {prod.name}; only {max(0, max_allowed)} unit(s) remaining on {order.order_number}."
                 )
+
+        effective_price = (
+            Decimal(str(it.unit_price))
+            if it.unit_price is not None and Decimal(str(it.unit_price)) > 0
+            else order_price_map.get(prod.id, Decimal(str(prod.retail_price)))
+        )
+        resolved_items.append((prod, it.quantity, effective_price, it.condition.upper()))
 
     next_seq = (db.query(func.max(OrderReturn.id)).scalar() or 0) + 1
     return_number = f"RET-{datetime.date.today().year}-{next_seq:04d}"
@@ -264,11 +339,11 @@ def create_order_return(
         next_seq += 1
         return_number = f"RET-{datetime.date.today().year}-{next_seq:04d}"
 
-    total_refund = sum(Decimal(str(it.quantity)) * Decimal(str(it.unit_price)) for it in payload.items)
+    total_refund = sum(Decimal(str(qty)) * price for _, qty, price, _ in resolved_items)
 
     order_return = OrderReturn(
         return_number=return_number,
-        order_id=payload.order_id,
+        order_id=order.id,
         customer_id=payload.customer_id or order.customer_id,
         return_date=payload.return_date or datetime.date.today(),
         status="COMPLETED",
@@ -286,17 +361,16 @@ def create_order_return(
         default_wh = db.query(Warehouse).filter(Warehouse.is_active == 1).first()
         wh_id = default_wh.id if default_wh else 1
 
-    for it in payload.items:
-        prod = db.query(Product).filter(Product.id == it.product_id).first()
+    restocked_units = 0
+    for prod, qty, unit_price, cond in resolved_items:
         unit_cost = prod.cost_price if prod else Decimal("0.0")
-        cond = it.condition.upper()
         should_restock = payload.restock_inventory and cond in ["NEW", "RESELLABLE"]
 
         ret_item = ReturnItem(
             return_id=order_return.id,
-            product_id=it.product_id,
-            quantity=it.quantity,
-            unit_price=it.unit_price,
+            product_id=prod.id,
+            quantity=qty,
+            unit_price=unit_price,
             unit_cost=unit_cost,
             restocked=should_restock,
             condition=cond
@@ -308,39 +382,47 @@ def create_order_return(
                 db.query(InventoryItem)
                 .filter(
                     InventoryItem.warehouse_id == wh_id,
-                    InventoryItem.product_id == it.product_id
+                    InventoryItem.product_id == prod.id
                 )
                 .first()
             )
             if not inv_record:
                 inv_record = InventoryItem(
                     warehouse_id=wh_id,
-                    product_id=it.product_id,
+                    product_id=prod.id,
                     quantity_on_hand=0,
                     quantity_available=0,
                     quantity_reserved=0
                 )
                 db.add(inv_record)
 
-            inv_record.quantity_on_hand += it.quantity
-            inv_record.quantity_available += it.quantity
+            inv_record.quantity_on_hand += qty
+            inv_record.quantity_available += qty
+            restocked_units += qty
 
             tx = InventoryTransaction(
                 transaction_type="RETURN_RESTOCK",
                 reference_id=return_number,
                 warehouse_id=wh_id,
-                product_id=it.product_id,
-                quantity=Decimal(str(it.quantity)),
+                product_id=prod.id,
+                quantity=Decimal(str(qty)),
                 unit_cost=unit_cost,
-                notes=f"Restocked from return {return_number} (Bill: {order.order_number}, Condition: {cond})"
+                notes=f"Restocked from return {return_number} (Bill: {order.order_number}, Reason: {payload.reason.strip()}, Condition: {cond})"
             )
             db.add(tx)
+
+    # Reduce customer credit balance automatically if refunded to store credit or open credit balance
+    if payload.refund_method.upper() == "STORE_CREDIT":
+        cust = db.query(Customer).filter(Customer.id == (payload.customer_id or order.customer_id)).first()
+        if cust and cust.outstanding_balance and cust.outstanding_balance > 0:
+            cust.outstanding_balance = max(Decimal("0.00"), Decimal(str(cust.outstanding_balance)) - total_refund)
 
     db.commit()
     return {
         "status": "SUCCESS",
-        "message": f"Return {return_number} processed successfully.",
+        "message": f"Return {return_number} processed successfully ({restocked_units} unit(s) restocked).",
         "return_number": return_number,
         "order_number": order.order_number,
-        "refund_amount": float(total_refund)
+        "refund_amount": float(total_refund),
+        "restocked_units": restocked_units,
     }

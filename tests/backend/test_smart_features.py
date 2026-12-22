@@ -772,3 +772,28 @@ def test_returns_lookup_partial_return_and_restock_ledger(db, admin_user, sample
         and r["items"][0]["quantity"] == 2
         for r in listed
     )
+
+    # Return remaining 1 unit using bill_number + item_code (SKU) and STORE_CREDIT
+    from backend.app.api.returns import lookup_item_for_return
+
+    item_info = lookup_item_for_return(code=p1.sku, db=db, user=admin_user)
+    assert item_info["product_id"] == p1.id
+
+    cust.outstanding_balance = Decimal("1000.00")
+    db.commit()
+
+    ret2 = create_order_return(
+        payload=ReturnCreateRequest(
+            bill_number=order.order_number,
+            reason="Customer Changed Mind",
+            refund_method="STORE_CREDIT",
+            restock_inventory=True,
+            items=[ReturnItemInput(item_code=p1.sku, quantity=1, condition="RESELLABLE")],
+        ),
+        db=db,
+        user=admin_user,
+    )
+    assert ret2["restocked_units"] == 1
+    assert ret2["refund_amount"] == 250.0
+    db.refresh(cust)
+    assert cust.outstanding_balance == Decimal("750.00")
