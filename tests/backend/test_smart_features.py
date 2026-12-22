@@ -688,3 +688,87 @@ def test_operating_expenses_and_reorder_list_user_fullname(db, admin_user, sampl
 
     reorders = list_reorder_recommendations(status_filter=None, db=db)
     assert isinstance(reorders, list)
+
+
+def test_returns_lookup_partial_return_and_restock_ledger(db, admin_user, sample_setup):
+    """Verifies bill/order lookup, over-return prevention, item/reason listing, and warehouse restock."""
+    from fastapi import HTTPException
+    from backend.app.api.returns import (
+        ReturnCreateRequest,
+        ReturnItemInput,
+        create_order_return,
+        list_returns,
+        lookup_orders_for_return,
+    )
+    from backend.app.models.warehouse import InventoryItem
+    from backend.app.services.order_service import OrderService
+
+    p1 = sample_setup["product1"]
+    wh = sample_setup["warehouse"]
+    cust = sample_setup["customer"]
+
+    order = OrderService.create_pos_sale(
+        db=db,
+        items_data=[{"product_id": p1.id, "quantity": 3, "unit_price": Decimal("250.00")}],
+        cashier_user_id=admin_user.id,
+        customer_id=cust.id,
+        warehouse_id=wh.id,
+        payment_method="CASH",
+    )
+
+    lookup = lookup_orders_for_return(query=order.order_number, db=db, user=admin_user)
+    assert len(lookup) >= 1
+    found = next(o for o in lookup if o["id"] == order.id)
+    assert found["items"][0]["purchased_qty"] == 3
+    assert found["items"][0]["remaining_qty"] == 3
+
+    inv_before = (
+        db.query(InventoryItem)
+        .filter(InventoryItem.warehouse_id == wh.id, InventoryItem.product_id == p1.id)
+        .first()
+    )
+    qty_before = inv_before.quantity_available
+
+    # Return 2 of 3 units
+    ret = create_order_return(
+        payload=ReturnCreateRequest(
+            order_id=order.id,
+            customer_id=cust.id,
+            reason="Wrong shirt size",
+            refund_method="CASH",
+            restock_inventory=True,
+            items=[ReturnItemInput(product_id=p1.id, quantity=2, unit_price=Decimal("250.00"), condition="NEW")],
+        ),
+        db=db,
+        user=admin_user,
+    )
+    assert ret["status"] == "SUCCESS"
+    assert ret["order_number"] == order.order_number
+    assert ret["refund_amount"] == 500.0
+
+    db.refresh(inv_before)
+    assert inv_before.quantity_available == qty_before + 2
+
+    # Attempting to return 2 more when only 1 remains must fail cleanly
+    with pytest.raises(HTTPException) as exc:
+        create_order_return(
+            payload=ReturnCreateRequest(
+                order_id=order.id,
+                customer_id=cust.id,
+                reason="Over-return attempt",
+                items=[ReturnItemInput(product_id=p1.id, quantity=2, unit_price=Decimal("250.00"), condition="NEW")],
+            ),
+            db=db,
+            user=admin_user,
+        )
+    assert exc.value.status_code == 400
+
+    listed = list_returns(search="Wrong shirt size", db=db)
+    assert any(
+        r["order_number"] == order.order_number
+        and r["reason"] == "Wrong shirt size"
+        and len(r["items"]) == 1
+        and r["items"][0]["product_name"] == p1.name
+        and r["items"][0]["quantity"] == 2
+        for r in listed
+    )

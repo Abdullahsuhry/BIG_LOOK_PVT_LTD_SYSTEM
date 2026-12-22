@@ -211,7 +211,7 @@ def list_orders(
     query = db.query(Order)
 
     is_staff = current_user.is_superuser or any(
-        r.name in ["Super Admin", "Admin", "Sales Manager", "Warehouse Manager", "Delivery Manager"]
+        r.name in ["Super Admin", "Admin", "Sales Manager", "Warehouse Manager", "Delivery Manager", "Cashier"]
         for r in current_user.roles
     )
 
