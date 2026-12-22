@@ -6,7 +6,7 @@ from backend.app.services.auth_service import AuthService
 
 
 def run_bootstrap():
-    print(f"=== SKY FASHION: Enterprise Admin Bootstrap ===")
+    print(f"=== HR FASHION: Enterprise Admin Bootstrap ===")
     print(f"Target Primary Administrator Email: {settings.SUPER_ADMIN_EMAIL}")
 
     # Ensure tables exist

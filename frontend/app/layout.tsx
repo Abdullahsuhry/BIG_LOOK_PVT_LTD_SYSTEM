@@ -3,9 +3,9 @@ import "./globals.css";
 import AppShell from "@/components/AppShell";
 
 export const metadata: Metadata = {
-  title: "Sky Fashion | Enterprise Retail, POS & Inventory Platform",
+  title: "HR Fashion | Enterprise Retail, POS & Inventory Platform",
   description:
-    "Sky Fashion shop counter POS terminal, smart stock prediction, apparel analytics, and multi-monitor retail management platform.",
+    "HR Fashion shop counter POS terminal, smart stock prediction, apparel analytics, and multi-monitor retail management platform.",
 };
 
 export default function RootLayout({

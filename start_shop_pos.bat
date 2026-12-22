@@ -1,8 +1,8 @@
 @echo off
-title SKY FASHION - Retail Shop POS Terminal Launcher
+title HR FASHION - Retail Shop POS Terminal Launcher
 color 0b
 echo ========================================================
-echo        SKY FASHION - Shop POS Monitor System
+echo        HR FASHION - Shop POS Monitor System
 echo ========================================================
 echo.
 
@@ -17,7 +17,7 @@ if %errorlevel% equ 0 (
     echo     * Backend server is already running.
 ) else (
     echo     * Starting FastAPI Backend Server...
-    start /min "SKY FASHION Backend" cmd /c "%PYTHON_EXE% backend\scripts\run_server.py"
+    start /min "HR FASHION Backend" cmd /c "%PYTHON_EXE% backend\scripts\run_server.py"
 )
 
 echo [2/4] Checking Frontend UI Server (Port 3000)...
@@ -27,10 +27,10 @@ if %errorlevel% equ 0 (
 ) else (
     if exist "frontend\.next\BUILD_ID" (
         echo     * Starting Optimized Production Frontend Server...
-        start /min "SKY FASHION Frontend" cmd /c "cd frontend && npm run start"
+        start /min "HR FASHION Frontend" cmd /c "cd frontend && npm run start"
     ) else (
         echo     * Starting Next.js Frontend Server...
-        start /min "SKY FASHION Frontend" cmd /c "cd frontend && npm run dev"
+        start /min "HR FASHION Frontend" cmd /c "cd frontend && npm run dev"
     )
 )
 
@@ -78,7 +78,7 @@ start "" "%TARGET_URL%"
 
 :DONE
 echo ========================================================
-echo   SKY FASHION Shop POS Terminal is LIVE!
+echo   HR FASHION Shop POS Terminal is LIVE!
 echo   * Cashier POS : http://localhost:3000/admin/pos
 echo   * Customer Screen : http://localhost:3000/pos-display
 echo   * Keyboard Shortcuts : F2=Scan  F4=Clear  F8=Checkout

@@ -1,8 +1,8 @@
 @echo off
-title SKY FASHION - Dual Monitor Kiosk Launcher
+title HR FASHION - Dual Monitor Kiosk Launcher
 color 0e
 echo ========================================================
-echo   SKY FASHION - Dual-Monitor Shop Kiosk Launcher
+echo   HR FASHION - Dual-Monitor Shop Kiosk Launcher
 echo ========================================================
 echo.
 

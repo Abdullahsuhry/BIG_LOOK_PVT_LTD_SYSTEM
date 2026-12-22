@@ -1,6 +1,6 @@
 @echo off
 echo =====================================================================
-echo SKY FASHION - SYSTEM HEALTH & VERIFICATION DIAGNOSTIC
+echo HR FASHION - SYSTEM HEALTH & VERIFICATION DIAGNOSTIC
 echo =====================================================================
 echo.
 echo [1/2] Running Pytest Automated Unit & Integration Tests (12/12)...

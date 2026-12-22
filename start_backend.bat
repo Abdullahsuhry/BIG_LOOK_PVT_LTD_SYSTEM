@@ -1,6 +1,6 @@
 @echo off
 echo ===================================================
-echo Starting SKY FASHION - Backend API Service
+echo Starting HR FASHION - Backend API Service
 echo Port: http://127.0.0.1:8000
 echo Docs: http://127.0.0.1:8000/docs
 echo ===================================================

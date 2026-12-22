@@ -30,11 +30,11 @@ export default function BrandLogo({
       {/* Official Brand Icon */}
       <div 
         className={`${sizeConfig.box} relative overflow-hidden rounded-2xl border-2 border-gold-400/80 shadow-lg bg-navy-900 p-0.5 shrink-0 transition-transform duration-300 hover:scale-105 flex items-center justify-center`}
-        title="Sky Fashion Shop"
+        title="HR Fashion Shop"
       >
         <img
           src="/logo.png"
-          alt="Sky Fashion"
+          alt="HR Fashion"
           className="w-full h-full object-contain rounded-xl"
           width={sizeConfig.img}
           height={sizeConfig.img}
@@ -45,7 +45,7 @@ export default function BrandLogo({
         <div className="leading-tight">
           <div className={`flex items-center space-x-1.5 ${isVertical ? "justify-center" : ""}`}>
             <span className={`font-black tracking-wider uppercase font-serif ${sizeConfig.textTitle} ${lightText ? "text-white" : "text-navy-950"}`}>
-              SKY FASHION
+              HR FASHION
             </span>
             <span className="text-[10px] px-1.5 py-0.5 rounded bg-gold-400/20 text-gold-500 font-extrabold border border-gold-400/40">
               SHOP
