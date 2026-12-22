@@ -113,7 +113,7 @@ function LoginForm() {
 
       if (res.otp_required) {
         setLoginStep("otp_verify");
-        setSuccess(`Verification code dispatched to ${email}. Please check your email inbox.`);
+        setSuccess(res.message || `Verification code dispatched to ${email}. Please check your email inbox.`);
         if (res.dev_otp) {
           setDevOtp(res.dev_otp);
           setLoginOtp(res.dev_otp);
@@ -186,7 +186,7 @@ function LoginForm() {
         body: JSON.stringify({ email: email.trim(), purpose: "reset_password" })
       });
 
-      setSuccess(`Password reset code sent to ${email}. Check your email.`);
+      setSuccess(res.message || `Password reset code sent to ${email}. Check your email.`);
       if (res.dev_otp) {
         setDevOtp(res.dev_otp);
         setResetOtp(res.dev_otp);

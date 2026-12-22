@@ -2,6 +2,7 @@ import secrets
 from datetime import datetime, timedelta, timezone
 from typing import List, Optional, Tuple
 from fastapi import HTTPException, status
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from backend.app.core.config import settings
@@ -58,7 +59,8 @@ class AuthService:
     @staticmethod
     def request_otp(db: Session, email: str, purpose: str = "first_login") -> Tuple[bool, str, Optional[str]]:
         """Generates a secure 6-digit OTP, stores its hash, and dispatches via email."""
-        user = db.query(User).filter(User.email == email).first()
+        clean_email = email.strip().lower()
+        user = db.query(User).filter(func.lower(User.email) == clean_email).first()
         if not user:
             raise HTTPException(
                 status_code=status.HTTP_404_NOT_FOUND,
@@ -72,11 +74,12 @@ class AuthService:
             )
 
         now = datetime.now(timezone.utc)
+        target_email = user.email
 
         # Check resend cooldown
         latest_otp = (
             db.query(OTPRecord)
-            .filter(OTPRecord.email == email, OTPRecord.purpose == purpose)
+            .filter(func.lower(OTPRecord.email) == clean_email, OTPRecord.purpose == purpose)
             .order_by(OTPRecord.created_at.desc())
             .first()
         )
@@ -95,10 +98,10 @@ class AuthService:
 
         # Invalidate prior unused OTPs for this email and purpose
         db.query(OTPRecord).filter(
-            OTPRecord.email == email,
+            func.lower(OTPRecord.email) == clean_email,
             OTPRecord.purpose == purpose,
             OTPRecord.is_used == False
-        ).update({"is_used": True})
+        ).update({"is_used": True}, synchronize_session=False)
 
         # Generate cryptographic 6-digit OTP
         plain_otp = generate_otp()
@@ -108,7 +111,7 @@ class AuthService:
 
         otp_record = OTPRecord(
             user_id=user.id,
-            email=email,
+            email=target_email,
             otp_hash=hashed_otp,
             salt=salt,
             purpose=purpose,
@@ -120,7 +123,7 @@ class AuthService:
         db.commit()
 
         # Send via email
-        email_service.send_otp_email(to_email=email, otp_code=plain_otp, purpose=purpose)
+        sent_ok = email_service.send_otp_email(to_email=target_email, otp_code=plain_otp, purpose=purpose)
 
         # Log audit
         audit = AuditLog(
@@ -135,11 +138,15 @@ class AuthService:
 
         # Print prominently to backend server console
         print(f"\n=======================================================", flush=True)
-        print(f"[HR FASHION OTP DISPATCH] Target: {email} | Code: {plain_otp}", flush=True)
+        print(f"[HR FASHION OTP DISPATCH] Target: {target_email} | Code: {plain_otp}", flush=True)
         print(f"=======================================================\n", flush=True)
 
-        if settings.DEV_EMAIL_CAPTURE:
-            msg = f"OTP code generated: {plain_otp} (Captured in logs/dev_emails.log for local testing)."
+        if settings.DEV_EMAIL_CAPTURE or not sent_ok:
+            msg = (
+                f"OTP code generated: {plain_otp} (Captured in logs/dev_emails.log for local testing)."
+                if settings.DEV_EMAIL_CAPTURE
+                else f"Email delivery unavailable offline; use verification code {plain_otp}."
+            )
             dev_otp = plain_otp
         else:
             msg = "A secure 6-digit OTP has been sent to your registered email."
@@ -151,10 +158,11 @@ class AuthService:
     def verify_otp(db: Session, email: str, plain_otp: str, purpose: str = "first_login") -> bool:
         """Validates plain OTP against cryptographically stored hash with attempt limiting."""
         now = datetime.now(timezone.utc)
+        clean_email = email.strip().lower()
         record = (
             db.query(OTPRecord)
             .filter(
-                OTPRecord.email == email,
+                func.lower(OTPRecord.email) == clean_email,
                 OTPRecord.purpose == purpose,
                 OTPRecord.is_used == False
             )
@@ -229,10 +237,11 @@ class AuthService:
             )
 
         # Verify OTP (supports both password reset and initial setup)
+        clean_email = email.strip().lower()
         record = (
             db.query(OTPRecord)
             .filter(
-                OTPRecord.email == email,
+                func.lower(OTPRecord.email) == clean_email,
                 OTPRecord.purpose.in_(["reset_password", "first_login"]),
                 OTPRecord.is_used == False
             )
@@ -240,9 +249,9 @@ class AuthService:
             .first()
         )
         purpose_to_use = record.purpose if record else "first_login"
-        AuthService.verify_otp(db, email, otp, purpose=purpose_to_use)
+        AuthService.verify_otp(db, email=clean_email, plain_otp=otp, purpose=purpose_to_use)
 
-        user = db.query(User).filter(User.email == email).first()
+        user = db.query(User).filter(func.lower(User.email) == clean_email).first()
         if not user:
             raise HTTPException(status_code=404, detail="User not found.")
 
@@ -266,7 +275,8 @@ class AuthService:
     @staticmethod
     def authenticate_user(db: Session, email: str, password: str) -> User:
         """Authenticates user via email and Argon2id hashed password."""
-        user = db.query(User).filter(User.email == email).first()
+        clean_email = email.strip().lower()
+        user = db.query(User).filter(func.lower(User.email) == clean_email).first()
         if not user:
             raise HTTPException(
                 status_code=status.HTTP_401_UNAUTHORIZED,
@@ -306,7 +316,8 @@ class AuthService:
     @staticmethod
     def validate_credentials(db: Session, email: str, password: str) -> User:
         """Validates email and password without issuing tokens yet (Step 1 of 2FA login)."""
-        user = db.query(User).filter(User.email == email).first()
+        clean_email = email.strip().lower()
+        user = db.query(User).filter(func.lower(User.email) == clean_email).first()
         if not user:
             raise HTTPException(
                 status_code=status.HTTP_401_UNAUTHORIZED,
@@ -341,10 +352,10 @@ class AuthService:
 
         # Invalidate prior unused login_mfa OTPs
         db.query(OTPRecord).filter(
-            OTPRecord.email == user.email,
+            func.lower(OTPRecord.email) == user.email.strip().lower(),
             OTPRecord.purpose == purpose,
             OTPRecord.is_used == False
-        ).update({"is_used": True})
+        ).update({"is_used": True}, synchronize_session=False)
 
         plain_otp = generate_otp()
         salt = secrets.token_hex(16)
@@ -365,23 +376,32 @@ class AuthService:
         db.commit()
 
         # Send via email service
-        email_service.send_otp_email(to_email=user.email, otp_code=plain_otp, purpose=purpose)
+        sent_ok = email_service.send_otp_email(to_email=user.email, otp_code=plain_otp, purpose=purpose)
 
         # Print dispatch log prominently to backend console
         print(f"\n=======================================================", flush=True)
         print(f"[HR FASHION 2FA LOGIN OTP] Target: {user.email} | Code: {plain_otp}", flush=True)
         print(f"=======================================================\n", flush=True)
 
-        msg = f"A secure 6-digit verification code has been dispatched to {user.email}."
-        dev_otp = plain_otp if settings.DEV_EMAIL_CAPTURE else None
+        if settings.DEV_EMAIL_CAPTURE or not sent_ok:
+            msg = (
+                f"OTP code generated for local testing: {plain_otp}."
+                if settings.DEV_EMAIL_CAPTURE
+                else f"Email delivery unavailable offline; use verification code {plain_otp}."
+            )
+            dev_otp = plain_otp
+        else:
+            msg = f"A secure 6-digit verification code has been dispatched to {user.email}."
+            dev_otp = None
         return True, msg, dev_otp
 
     @staticmethod
     def verify_login_otp_and_issue_tokens(db: Session, email: str, otp: str) -> Tuple[str, str, User]:
         """Validates 2FA login OTP, activates first login if needed, and issues session tokens."""
-        AuthService.verify_otp(db, email=email, plain_otp=otp, purpose="login_mfa")
+        clean_email = email.strip().lower()
+        AuthService.verify_otp(db, email=clean_email, plain_otp=otp, purpose="login_mfa")
 
-        user = db.query(User).filter(User.email == email).first()
+        user = db.query(User).filter(func.lower(User.email) == clean_email).first()
         if not user:
             raise HTTPException(status_code=404, detail="User not found.")
 

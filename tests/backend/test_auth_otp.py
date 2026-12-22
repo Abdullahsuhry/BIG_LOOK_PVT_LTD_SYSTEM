@@ -116,3 +116,30 @@ def test_refresh_access_token_flow(db):
     with pytest.raises(HTTPException) as exc:
         refresh_access_token(data=RefreshTokenRequest(refresh_token=res.access_token), db=db)
     assert exc.value.status_code == 401
+
+
+def test_case_insensitive_email_and_offline_otp_fallback(db, monkeypatch):
+    """Verifies case-insensitive email lookup and automatic on-screen OTP fallback if SMTP fails."""
+    from backend.app.core.config import settings
+    from backend.app.models.user import OTPRecord
+    from backend.app.services.auth_service import AuthService
+    from backend.app.services.email_service import email_service
+
+    admin = AuthService.bootstrap_super_admin(db)
+    db.query(OTPRecord).filter(OTPRecord.user_id == admin.id).delete()
+    db.commit()
+
+    monkeypatch.setattr(settings, "DEV_EMAIL_CAPTURE", False)
+    monkeypatch.setattr(email_service, "send_otp_email", lambda **kwargs: False)
+
+    ok, msg, fallback_otp = AuthService.request_otp(
+        db, email=f"  {admin.email.upper()}  ", purpose="reset_password"
+    )
+    assert ok is True
+    assert fallback_otp is not None and len(fallback_otp) == 6
+    assert "unavailable offline" in msg.lower()
+
+    verified = AuthService.verify_otp(
+        db, email=admin.email.capitalize(), plain_otp=fallback_otp, purpose="reset_password"
+    )
+    assert verified is True
